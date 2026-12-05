@@ -95,9 +95,15 @@ button:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
  #menu{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;overflow:auto;align-content:start;padding:12px;background:linear-gradient(180deg,rgba(7,9,12,0) 0,rgba(7,9,12,0) 220px,rgba(7,9,12,.55) 320px)}
  #menu header{margin-bottom:210px}
  .spacer{display:none}
- #tracks{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));overflow:visible}
- .go{margin-left:0;width:100%}
+ #tracks{display:flex;overflow-x:auto;overflow-y:hidden;padding:0 0 8px;scroll-snap-type:x proximity;scrollbar-width:thin}
+ .trk{flex:0 0 150px;scroll-snap-align:start}
+ #carCol{overflow:visible}
+ #menu footer{gap:10px 16px}#menu footer .opt{flex-wrap:wrap;gap:4px 8px}#menu footer .seg{flex-wrap:wrap}.opt>span{white-space:nowrap}
+ #menu{padding-bottom:88px}
+ #menu footer{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(11,14,19,.88)}
+ .go{position:fixed;right:12px;bottom:12px;margin:0;z-index:12;padding:13px 34px;font-size:24px}
 }
+body.touch .panel{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(11,14,19,.86)}
 </style>
 <section id="menu">
  <header>
@@ -375,7 +381,7 @@ const DIFF=[{name:'Kerge',s:.8,pg:2.2,lift:1.25,scrub:6,rb:[.88,1],eb:3.5,og:.88
 const isTouch=matchMedia('(pointer:coarse)').matches;if(isTouch)document.body.classList.add('touch');
 const S=Object.assign({track:0,car:1,paint:null,laps:3,opp:5,diff:1,gear:'auto',q:isTouch?0:2,cam:0,steer:1,grip:1,ai:null,lang:'et',tilt:1},store.get('settings')||{});if(!AISK[S.ai])S.ai=S.diff;
 if(S.lang!=='en')S.lang='et';
-const EN={"Sõit on peatatud.":"The race is paused.","Klahv Esc jätkab.":"Press Esc to continue.","Roolimine":"Steering","Kallutus":"Tilt","Nupud":"Buttons","Kallutusandur ei vasta":"No tilt sensor","Roolimine nuppudega":"Steering with buttons","Vasakule":"Left","Paremale":"Right","Seitseteist rada, kaheksa sportautot, üks finišijoon.": "Seventeen tracks, eight sports cars, one finish line.", "gaas": "throttle", "pidur / tagurpidi": "brake / reverse", "rool": "steer", "vaade": "view", "heli": "sound", "paus": "pause", "käik üles/alla": "gear up/down", "Rada": "Track", "Auto": "Car", "Värv": "Paint", "Rooli tundlikkus": "Steering sensitivity", "Haarduvus": "Grip", "Ringe": "Laps", "Vastaseid": "Opponents", "Vastaste oskused": "Opponent skill", "Juhtimise raskus": "Handling difficulty", "Käigukast": "Gearbox", "Vaade": "View", "Graafika": "Graphics", "SÕIDA": "RACE", "LAEN…": "LOADING…", "Ring": "Lap", "Aeg": "Time", "Parim ring": "Best lap", "Eelmine": "Last", "Paus": "Paused", "Sõit on peatatud. Klahv Esc jätkab.": "The race is paused. Press Esc to continue.", "Jätka": "Resume", "Alusta uuesti": "Restart", "Menüüsse": "Menu", "Finiš": "Finish", "Koht": "Pos", "Sõitja": "Driver", "Koguaeg": "Total time", "Sõida uuesti": "Race again", "Pidur": "Brake", "Gaas": "Gas", "Laen mootorit…": "Loading…", "Eelmine auto": "Previous car", "Järgmine auto": "Next car", "Keel": "Language", "Rannamaantee": "Coast Road", "Alpi serpentiin": "Alpine Serpentine", "Punane kanjon": "Red Canyon", "Sügisene mets": "Autumn Forest", "Kuldsed künkad": "Golden Hills", "Põhjala talv": "Nordic Winter", "Türkiisne laguun": "Turquoise Lagoon", "Fjordi kaheksa": "Fjord Eight", "Tunnelimägi": "Tunnel Mountain", "Kanjonisild": "Canyon Bridge", "Nõmmerada": "Moor Trail", "Kadakasaare kaheksa": "Juniper Isle Eight", "Ruskeoru tunnel": "Russet Valley Tunnel", "Viinamäe sõlm": "Vineyard Knot", "Taiga sõlm": "Taiga Knot", "Vulkaanisaar": "Volcano Island", "Kotkapesa": "Eagle's Nest", "Saaremaa rannik": "Saaremaa coast", "Kõrgmäestik": "High mountains", "Kõrbeplatoo": "Desert plateau", "Lehtmetsa org": "Woodland valley", "Viinamägede maa": "Wine country", "Lumine taiga": "Snowy taiga", "Troopiline saar": "Tropical island", "Norra fjord": "Norwegian fjord", "Alpi kurud": "Alpine passes", "Kõrbekanjon": "Desert canyon", "Šoti mägismaa": "Scottish Highlands", "Lehtmetsa mäed": "Woodland hills", "Toskaana": "Tuscany", "Lapimaa": "Lapland", "Vaikne ookean": "Pacific Ocean", "Dolomiidid": "Dolomites", " · kaheksa": " · figure-eight", " · sild": " · bridge", " rada": " tracks", "Rekord ": "Record ", "Keskmootoriga superauto": "Mid-engine supercar", "Esimootoriga GT": "Front-engine GT", "Avatud roadster": "Open roadster", " · elektriline": " · electric", "Madal": "Low", "Keskm.": "Medium", "Kõrge": "High", "Sujuv": "Smooth", "Keskmine": "Medium", "Terav": "Sharp", "Väike": "Low", "Tavaline": "Normal", "Suur": "High", "Väga suur": "Very high", "Algajad": "Rookies", "Keskmised": "Average", "Meistrid": "Masters", "Kerge": "Easy", "Raske": "Hard", "Automaat": "Automatic", "Manuaal": "Manual", "Jälitus": "Chase", "Salong": "Cockpit", "Kapott": "Hood", "Kauge": "Far", "Jälituskaamera": "Chase camera", "Salongivaade": "Cockpit view", "FPV-droon": "FPV drone", "Kapotivaade": "Hood view", "Kaugvaade": "Far view", "Tippkiirus": "Top speed", "Kiirendus": "Acceleration", "Vale suund": "Wrong way", "Viimane ring!": "Final lap!", "Ringiaeg ": "Lap time ", " · isiklik parim": " · personal best", "Võit!": "Victory!", "Koguaeg ": "Total time ", "Heli väljas": "Sound off", "Heli sees": "Sound on", "finišis": "finished", "Sina": "You", "Finiš — ": "Finish — ", " ringi": " laps", "vastased: ": "opponents: ", "juhtimine: ": "handling: ", "Käivitamine ebaõnnestus: ": "Startup failed: ", "Värv ": "Paint ", "Ring ": "Lap ", "×1000 p/min": "×1000 rpm"};
+const EN={"Hoia telefon otse":"Hold the phone level","Sõit on peatatud.":"The race is paused.","Klahv Esc jätkab.":"Press Esc to continue.","Roolimine":"Steering","Kallutus":"Tilt","Nupud":"Buttons","Kallutusandur ei vasta":"No tilt sensor","Roolimine nuppudega":"Steering with buttons","Vasakule":"Left","Paremale":"Right","Seitseteist rada, kaheksa sportautot, üks finišijoon.": "Seventeen tracks, eight sports cars, one finish line.", "gaas": "throttle", "pidur / tagurpidi": "brake / reverse", "rool": "steer", "vaade": "view", "heli": "sound", "paus": "pause", "käik üles/alla": "gear up/down", "Rada": "Track", "Auto": "Car", "Värv": "Paint", "Rooli tundlikkus": "Steering sensitivity", "Haarduvus": "Grip", "Ringe": "Laps", "Vastaseid": "Opponents", "Vastaste oskused": "Opponent skill", "Juhtimise raskus": "Handling difficulty", "Käigukast": "Gearbox", "Vaade": "View", "Graafika": "Graphics", "SÕIDA": "RACE", "LAEN…": "LOADING…", "Ring": "Lap", "Aeg": "Time", "Parim ring": "Best lap", "Eelmine": "Last", "Paus": "Paused", "Sõit on peatatud. Klahv Esc jätkab.": "The race is paused. Press Esc to continue.", "Jätka": "Resume", "Alusta uuesti": "Restart", "Menüüsse": "Menu", "Finiš": "Finish", "Koht": "Pos", "Sõitja": "Driver", "Koguaeg": "Total time", "Sõida uuesti": "Race again", "Pidur": "Brake", "Gaas": "Gas", "Laen mootorit…": "Loading…", "Eelmine auto": "Previous car", "Järgmine auto": "Next car", "Keel": "Language", "Rannamaantee": "Coast Road", "Alpi serpentiin": "Alpine Serpentine", "Punane kanjon": "Red Canyon", "Sügisene mets": "Autumn Forest", "Kuldsed künkad": "Golden Hills", "Põhjala talv": "Nordic Winter", "Türkiisne laguun": "Turquoise Lagoon", "Fjordi kaheksa": "Fjord Eight", "Tunnelimägi": "Tunnel Mountain", "Kanjonisild": "Canyon Bridge", "Nõmmerada": "Moor Trail", "Kadakasaare kaheksa": "Juniper Isle Eight", "Ruskeoru tunnel": "Russet Valley Tunnel", "Viinamäe sõlm": "Vineyard Knot", "Taiga sõlm": "Taiga Knot", "Vulkaanisaar": "Volcano Island", "Kotkapesa": "Eagle's Nest", "Saaremaa rannik": "Saaremaa coast", "Kõrgmäestik": "High mountains", "Kõrbeplatoo": "Desert plateau", "Lehtmetsa org": "Woodland valley", "Viinamägede maa": "Wine country", "Lumine taiga": "Snowy taiga", "Troopiline saar": "Tropical island", "Norra fjord": "Norwegian fjord", "Alpi kurud": "Alpine passes", "Kõrbekanjon": "Desert canyon", "Šoti mägismaa": "Scottish Highlands", "Lehtmetsa mäed": "Woodland hills", "Toskaana": "Tuscany", "Lapimaa": "Lapland", "Vaikne ookean": "Pacific Ocean", "Dolomiidid": "Dolomites", " · kaheksa": " · figure-eight", " · sild": " · bridge", " rada": " tracks", "Rekord ": "Record ", "Keskmootoriga superauto": "Mid-engine supercar", "Esimootoriga GT": "Front-engine GT", "Avatud roadster": "Open roadster", " · elektriline": " · electric", "Madal": "Low", "Keskm.": "Medium", "Kõrge": "High", "Sujuv": "Smooth", "Keskmine": "Medium", "Terav": "Sharp", "Väike": "Low", "Tavaline": "Normal", "Suur": "High", "Väga suur": "Very high", "Algajad": "Rookies", "Keskmised": "Average", "Meistrid": "Masters", "Kerge": "Easy", "Raske": "Hard", "Automaat": "Automatic", "Manuaal": "Manual", "Jälitus": "Chase", "Salong": "Cockpit", "Kapott": "Hood", "Kauge": "Far", "Jälituskaamera": "Chase camera", "Salongivaade": "Cockpit view", "FPV-droon": "FPV drone", "Kapotivaade": "Hood view", "Kaugvaade": "Far view", "Tippkiirus": "Top speed", "Kiirendus": "Acceleration", "Vale suund": "Wrong way", "Viimane ring!": "Final lap!", "Ringiaeg ": "Lap time ", " · isiklik parim": " · personal best", "Võit!": "Victory!", "Koguaeg ": "Total time ", "Heli väljas": "Sound off", "Heli sees": "Sound on", "finišis": "finished", "Sina": "You", "Finiš — ": "Finish — ", " ringi": " laps", "vastased: ": "opponents: ", "juhtimine: ": "handling: ", "Käivitamine ebaõnnestus: ": "Startup failed: ", "Värv ": "Paint ", "Ring ": "Lap ", "×1000 p/min": "×1000 rpm"};
 const T=s=>S.lang==='en'&&EN[s]!==undefined?EN[s]:s,place=n=>S.lang==='en'?n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')+' place':n+'. koht',dec=x=>S.lang==='en'?x:x.replace('.',',');
 
 function trackPts(T,n){const pts=[];for(let i=0;i<n;i++){let a=i/n*Math.PI*2;if(T.shape==='eight'){a+=.8;let x=Math.sin(a),z=T.q*Math.sin(a)*Math.cos(a);for(const[k,ax,az,ph]of T.p){x+=ax*Math.sin(k*a+ph);z+=az*Math.cos(k*a+ph)}pts.push([x*T.R*T.sx,z*T.R])}
@@ -920,10 +926,10 @@ function physics(c,inp,dt){
   c.v=clamp(c.v,-15,vTop*1.25);if(!isFinite(c.v))c.v=0;c.acc=lerp(c.acc,(c.v-v0)/dt,.15);
   // rool
   const human=c.isPlayer&&!c.ai,SP=human?STEER[S.steer]||STEER[1]:STEER[3],tgt=inp.steer;
-  const rate=tgt===0?SP.ret:tgt*c.steer<0?SP.ret+SP.rise:Math.abs(tgt)<Math.abs(c.steer)?SP.ret:SP.rise;c.steer+=clamp(tgt-c.steer,-rate*dt,rate*dt);
+  const rate=inp.an?12:tgt===0?SP.ret:tgt*c.steer<0?SP.ret+SP.rise:Math.abs(tgt)<Math.abs(c.steer)?SP.ret:SP.rise;c.steer+=clamp(tgt-c.steer,-rate*dt,rate*dt);
   const s=Math.abs(c.v);let k=c.steer*.2/(1+s/21);
   const D=DIFF[S.diff];let latMax=sp.grip*9.81*1.15+.0011*s*s;if(c.isPlayer){latMax*=D.pg*(GRIP[S.grip]||1);if(gas===0)latMax*=D.lift}else latMax*=AISK[S.ai].ag;if(c.off)latMax*=c.isPlayer?D.og:.62;if(W.B===BIOMES.winter)latMax*=.92;
-  if(human&&s>1){const ax=Math.abs(c.steer);k=Math.sign(c.steer)*(1-(1-ax)*(1-ax))*Math.min(.2/(1+s/21),1.12*latMax/(s*s))}
+  if(human&&s>1){const ax=Math.abs(c.steer);k=Math.sign(c.steer)*(inp.an?Math.pow(ax,1.2):1-(1-ax)*(1-ax))*Math.min(.2/(1+s/21),1.12*latMax/(s*s))}
   const dem=s*s*Math.abs(k);c.slip=0;
   if(dem>latMax&&s>1){c.slip=(dem-latMax)/latMax;k=Math.sign(k)*latMax/(s*s);c.v-=sgn*Math.min(c.slip,1.6)*(c.isPlayer&&gas===0?D.scrub:2.4)*dt}
   if(c.off&&s>8)c.slip=Math.max(c.slip,.25);
@@ -1008,18 +1014,19 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=false;if(state==='race'
 let camtagT=0;const CAMN=['Jälituskaamera','Salongivaade','FPV-droon','Kapotivaade','Kaugvaade'];
 function setCam(nm){camMode=nm;S.cam=nm;store.set('settings',S);$('camtag').textContent=T(CAMN[camMode]);clearTimeout(camtagT);camtagT=setTimeout(()=>$('camtag').textContent='',1500)}
 /* kallutusega roolimine (telefon): raskusjõu suund ekraani tasandis, sõltumata sellest, kuidas telefoni hoitakse */
-let tiltOn=false,tiltBad=false,tiltVal=0,tiltSeen=0;
+let tiltOn=false,tiltBad=false,tiltVal=0,tiltSeen=0,tiltPhi=0,tiltLast=0,tiltZero=0,tzSum=0,tzN=0;
 const tiltUse=()=>isTouch&&S.tilt&&tiltOn&&!tiltBad;
 function onOri(e){if(e.beta==null||e.gamma==null)return;tiltSeen=performance.now();const b=e.beta*Math.PI/180,g=e.gamma*Math.PI/180,so=screen.orientation,th=((so&&typeof so.angle==='number'?so.angle:window.orientation)||0)*Math.PI/180;
   const x0=Math.cos(b)*Math.sin(g),y0=-Math.sin(b),dz=-Math.cos(b)*Math.cos(g),dx=x0*Math.cos(th)-y0*Math.sin(th),dy=x0*Math.sin(th)+y0*Math.cos(th);
-  const phi=Math.atan2(dx,Math.hypot(dy,dz))*180/Math.PI,max=[34,27,20][S.steer]||27,dead=2;tiltVal=clamp((Math.abs(phi)-dead)/(max-dead),0,1)*Math.sign(phi)}
+  const phi=Math.atan2(dx,Math.hypot(dy,dz))*180/Math.PI,now=performance.now(),a=tiltLast?1-Math.exp(-(now-tiltLast)/50):1;tiltLast=now;tiltPhi+=(phi-tiltPhi)*a}
+function tiltSteer(){const p=tiltPhi-tiltZero,max=[34,26,19][S.steer]||26,dead=1.5;return clamp((Math.abs(p)-dead)/(max-dead),0,1)*Math.sign(p)}
 function tiltFail(){if(tiltBad)return;tiltBad=true;tiltVal=0;touchUI();if(state!=='menu')msg(T('Kallutusandur ei vasta'),2.5,true,T('Roolimine nuppudega'))}
 function touchUI(){$('touch').classList.toggle('tilt',!!(isTouch&&S.tilt&&!tiltBad))}
 function touchPrep(){if(!isTouch)return;touchUI();
   try{const el=document.documentElement;if(el.requestFullscreen&&!document.fullscreenElement)el.requestFullscreen().then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{})}catch(e){}
   if(!S.tilt||tiltOn)return;const start=()=>{addEventListener('deviceorientation',onOri);tiltOn=true;tiltBad=false;touchUI();setTimeout(()=>{if(!tiltSeen)tiltFail()},3000)};
   try{const D=window.DeviceOrientationEvent;if(D&&typeof D.requestPermission==='function')D.requestPermission().then(r=>r==='granted'?start():tiltFail()).catch(tiltFail);else if(D)start();else tiltFail()}catch(e){tiltFail()}}
-function playerInput(){return{gas:keys.ArrowUp||keys.KeyW||touch.gas?1:0,brake:keys.ArrowDown||keys.KeyS||touch.brake?1:0,steer:clamp(((keys.ArrowRight||keys.KeyD||touch.right)?1:0)-((keys.ArrowLeft||keys.KeyA||touch.left)?1:0)+(tiltUse()?tiltVal:0),-1,1)}}
+function playerInput(){const kb=((keys.ArrowRight||keys.KeyD||touch.right)?1:0)-((keys.ArrowLeft||keys.KeyA||touch.left)?1:0),an=!kb&&tiltUse();tiltVal=an?tiltSteer():0;return{gas:keys.ArrowUp||keys.KeyW||touch.gas?1:0,brake:keys.ArrowDown||keys.KeyS||touch.brake?1:0,steer:an?tiltVal:kb,an}}
 $('touch').addEventListener('contextmenu',e=>e.preventDefault());
 $('tPause').onclick=()=>{if(state==='race'||state==='count')pause(true)};$('tCam').onclick=()=>{if(state!=='menu')setCam((camMode+1)%5)};
 document.querySelectorAll('#touch button').forEach(b=>{const k=b.dataset.t;const on=e=>{e.preventDefault();touch[k]=true;b.classList.add('on')},off=e=>{touch[k]=false;b.classList.remove('on')};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off)});
@@ -1038,7 +1045,7 @@ function startRace(){if(!ready){pendingStart=true;return}initAudio();store.set('
   for(let k=0;k<S.opp;k++){const ci=pool[Math.floor(r()*pool.length)],spec=CARS[ci];const c=new Car(spec,PAINTS[(ci+k*3)%PAINTS.length]===spec.paint?spec.paint:(r()<.5?spec.paint:PAINTS[Math.floor(r()*PAINTS.length)]),AI_NAMES[k%AI_NAMES.length],false);
     c.ai={skill:AISK[S.ai].s*(.97+r()*.05),lane:(r()-.5)*W.hw,off:0,t:r()*50,ph:r()*6};cars.push(c)}
   resetRace()}
-function resetRace(){const all=cars;raceT=0;player.ai=null;camMode=S.cam||0;countT=3.6;finishShown=false;
+function resetRace(){const all=cars;raceT=0;player.ai=null;tzSum=0;tzN=0;if(isTouch&&S.tilt&&!tiltBad)setTimeout(()=>{if(state==='count')msg(T('Hoia telefon otse'),2.2)},300);camMode=S.cam||0;countT=3.6;finishShown=false;
   const ord=cars.filter(c=>c!==player).concat(player);ord.forEach((c,k)=>{c.reset();gridSlot(c,k);if(c.ai)c.ai.off=W.RQ.lat;placeCar(c)});
   const pc=cars.indexOf(player);cars.forEach((c,k)=>{if(c.ai){W.roadAt(c.x,c.z,c.idx);c.ai.off=W.RQ.lat}});
   $('menu').hidden=true;$('results').hidden=true;$('pause').hidden=true;$('hud').hidden=false;$('touch').hidden=!isTouch;$('lights').hidden=false;
@@ -1138,8 +1145,8 @@ function updCam(dt){const c=player,fx=Math.cos(c.h),fz=Math.sin(c.h),s=Math.abs(
 /* ---------- põhitsükkel ---------- */
 let last=performance.now(),wrongT=0;
 function tick(dt){perfT+=dt*1000;
-  if(state==='count'){countT-=dt;const L=Math.ceil(countT);if(L!==lastLight&&L<=3){lastLight=L;const li=document.querySelectorAll('#lights i');
-      if(L>0){li.forEach((x,k)=>x.className=k<4-L?'r':'');beep(440)}else{li.forEach(x=>x.className='g');beep(880,.4);state='race';raceT=0;cars.forEach(c=>c.lapStart=0);msg('START!',1.2);setTimeout(()=>{$('lights').hidden=true},1300)}}
+  if(state==='count'){if(tiltUse()&&countT<2.6){tzSum+=tiltPhi;tzN++}countT-=dt;const L=Math.ceil(countT);if(L!==lastLight&&L<=3){lastLight=L;const li=document.querySelectorAll('#lights i');
+      if(L>0){li.forEach((x,k)=>x.className=k<4-L?'r':'');beep(440)}else{li.forEach(x=>x.className='g');beep(880,.4);state='race';raceT=0;cars.forEach(c=>c.lapStart=0);if(tzN>20)tiltZero=clamp(tzSum/tzN,-14,14);msg('START!',1.2);setTimeout(()=>{$('lights').hidden=true},1300)}}
     const inp=playerInput();player.gas=inp.gas;player.rpmN=lerp(player.rpmN,inp.gas?.85:.02,.08);updAudio(player,true)}
   if(state==='race'||state==='finish'){raceT+=dt;const n=2,h=dt/n;
     for(let s=0;s<n;s++){for(const c of cars){const inp=c.ai&&(!c.isPlayer||c.finished)?aiInput(c,h):playerInput();c.gas=inp.gas;c.brake=inp.brake;physics(c,inp,h);updateIdx(c)}
@@ -1166,7 +1173,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/10
 /* ---------- menüü ---------- */
 function renderMenu(){
   $('trkCount').textContent=TRACKS.length+T(' rada');
-  const tr=$('tracks');tr.innerHTML='';
+  const tr=$('tracks'),trS=[tr.scrollLeft,tr.scrollTop,tr.childElementCount];tr.innerHTML='';
   TRACKS.forEach((t,i)=>{const pts=trackPts(t,160);let mnx=1e9,mxx=-1e9,mnz=1e9,mxz=-1e9,L=0;pts.forEach(([x,z],k)=>{mnx=Math.min(mnx,x);mxx=Math.max(mxx,x);mnz=Math.min(mnz,z);mxz=Math.max(mxz,z);const q=pts[(k+1)%pts.length];L+=Math.hypot(q[0]-x,q[1]-z)});
     const sc=Math.min(150/(mxx-mnx),70/(mxz-mnz)),ox=90-(mnx+mxx)/2*sc,oz=42-(mnz+mxz)/2*sc;
     const d=pts.map(([x,z],k)=>(k?'L':'M')+(x*sc+ox).toFixed(1)+' '+(z*sc+oz).toFixed(1)).join('')+'Z';
@@ -1176,6 +1183,7 @@ function renderMenu(){
     b.querySelector('b').textContent=T(t.name);b.querySelector('span').innerHTML=`<i class="sw" style="background:${B.g.a}"></i>`;b.querySelector('span').append(T(t.place)+' · '+dec((L/1000*1.02).toFixed(1))+' km'+[t.shape==='eight'?T(' · kaheksa'):'',t.tun?' · tunnel':'',t.gorge||t.shape==='eight'?T(' · sild'):''].join(''));
     b.querySelector('em').textContent=rec?T('Rekord ')+fmt(rec.t):'';
     b.onclick=()=>{if(S.track===i)return;S.track=i;store.set('settings',S);renderMenu();loadTrack()};tr.append(b)});
+  if(trS[2]){tr.scrollLeft=trS[0];tr.scrollTop=trS[1]}else{const on=tr.querySelector('.on');if(on){tr.scrollLeft=on.offsetLeft-tr.offsetLeft-tr.clientWidth/2+on.offsetWidth/2;tr.scrollTop=on.offsetTop-tr.offsetTop-tr.clientHeight/2+on.offsetHeight/2}}
   const sp=CARS[S.car];$('carName').textContent=sp.name;$('carType').textContent=T(TYPE_NAME[sp.type])+(sp.ev?T(' · elektriline'):'');$('carIdx').textContent=(S.car+1)+' / '+CARS.length;
   const stats=[[T('Tippkiirus'),(sp.top-260)/100,sp.top+' km/h'],[T('Kiirendus'),(3.9-sp.acc)/1.5,'0–100 '+dec(sp.acc.toFixed(1))+' s'],[T('Haarduvus'),(sp.grip*1.15*DIFF[S.diff].pg*GRIP[S.grip]-1.1)/3.6,dec((sp.grip*1.15*DIFF[S.diff].pg*GRIP[S.grip]).toFixed(2))+' g']];
   $('gripNote').textContent='× '+T(DIFF[S.diff].name).toLowerCase()+' '+dec(DIFF[S.diff].pg.toFixed(2))+' = ×'+dec((DIFF[S.diff].pg*GRIP[S.grip]).toFixed(2));
