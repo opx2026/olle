@@ -119,7 +119,8 @@ button:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
  <footer class="panel">
   <div class="opt"><span>Ringe</span><div class="seg" data-k="laps"></div></div>
   <div class="opt"><span>Vastaseid</span><div class="seg" data-k="opp"></div></div>
-  <div class="opt"><span>Raskus</span><div class="seg" data-k="diff"></div></div>
+  <div class="opt"><span>Vastaste oskused</span><div class="seg" data-k="ai"></div></div>
+  <div class="opt"><span>Juhtimise raskus</span><div class="seg" data-k="diff"></div></div>
   <div class="opt"><span>Käigukast</span><div class="seg" data-k="gear"></div></div>
   <div class="opt"><span>Vaade</span><div class="seg" data-k="cam"></div></div>
   <div class="opt"><span>Graafika</span><div class="seg" data-k="q"></div></div>
@@ -346,9 +347,10 @@ const PAINTS=['#b5121b','#ff6b1a','#f2b705','#2a9d8f','#1e3a8a','#e9ecef','#9aa0
 const AI_NAMES=['M. Kask','T. Tamm','L. Saar','R. Mägi','A. Rebane','K. Lepik','J. Ilves'];
 const QUAL=[{name:'Madal',pr:1,dens:.35,shadow:1024,treeShadow:false,seg:220,grass:.3,cards:.45},{name:'Keskm.',pr:1.5,dens:.6,shadow:2048,treeShadow:false,seg:300,grass:.6,cards:.7},{name:'Kõrge',pr:2,dens:.9,shadow:4096,treeShadow:true,seg:400,grass:1.35,cards:1}];
 const STEER=[{name:'Sujuv',rise:2.2,ret:4.5},{name:'Keskmine',rise:3.4,ret:6},{name:'Terav',rise:5,ret:8},{rise:3.4,ret:6}],GRIP=[.8,1,1.25,1.5],GRIPN=['Väike','Tavaline','Suur','Väga suur'];
+const AISK=[{name:'Algajad',s:.8,rb:[.88,1],ag:1,pw:1,bd:10.5,ca:.96},{name:'Keskmised',s:.9,rb:[.95,1.02],ag:1.15,pw:1,bd:10.5,ca:.96},{name:'Meistrid',s:1,rb:[1,1.04],ag:1.6,pw:1.12,bd:11.5,ca:.97}];
 const DIFF=[{name:'Kerge',s:.8,pg:2.2,lift:1.25,scrub:6,rb:[.88,1],eb:3.5,og:.88},{name:'Keskmine',s:.9,pg:1.35,lift:1.18,scrub:4,rb:[.95,1.02],eb:2.4,og:.72},{name:'Raske',s:.99,pg:1,lift:1.08,scrub:2.6,rb:[.99,1.03],eb:1.6,og:.62}];
 const isTouch=matchMedia('(pointer:coarse)').matches;
-const S=Object.assign({track:0,car:1,paint:null,laps:3,opp:5,diff:1,gear:'auto',q:isTouch?0:2,cam:0,steer:1,grip:1},store.get('settings')||{});
+const S=Object.assign({track:0,car:1,paint:null,laps:3,opp:5,diff:1,gear:'auto',q:isTouch?0:2,cam:0,steer:1,grip:1,ai:null},store.get('settings')||{});if(!AISK[S.ai])S.ai=S.diff;
 
 function trackPts(T,n){const pts=[];for(let i=0;i<n;i++){let a=i/n*Math.PI*2;if(T.shape==='eight'){a+=.8;let x=Math.sin(a),z=T.q*Math.sin(a)*Math.cos(a);for(const[k,ax,az,ph]of T.p){x+=ax*Math.sin(k*a+ph);z+=az*Math.cos(k*a+ph)}pts.push([x*T.R*T.sx,z*T.R])}
   else{let r=1;for(const[k,am,ph]of T.h)r+=am*Math.sin(k*a+ph);pts.push([Math.cos(a)*r*T.R*T.sx,Math.sin(a)*r*T.R])}}return pts}
@@ -868,7 +870,7 @@ class Car{
 const GEARS=[0,.3,.46,.6,.73,.86,1.02];
 
 function physics(c,inp,dt){
-  const sp=c.spec,vTop=sp.top/3.6,vT=vTop*1.15,aMax=27.78/sp.acc*1.35;
+  const sp=c.spec,PW=c.isPlayer?1:AISK[S.ai].pw,vTop=sp.top/3.6*PW,vT=vTop*1.15,aMax=27.78/sp.acc*1.35*PW;
   const gas=inp.gas,brk=inp.brake;
   // tagurpidikäik
   if(c.rev){if(gas>0&&c.v>-.6)c.rev=false}
@@ -894,7 +896,7 @@ function physics(c,inp,dt){
   const human=c.isPlayer&&!c.ai,SP=human?STEER[S.steer]||STEER[1]:STEER[3],tgt=inp.steer;
   const rate=tgt===0?SP.ret:tgt*c.steer<0?SP.ret+SP.rise:Math.abs(tgt)<Math.abs(c.steer)?SP.ret:SP.rise;c.steer+=clamp(tgt-c.steer,-rate*dt,rate*dt);
   const s=Math.abs(c.v);let k=c.steer*.2/(1+s/21);
-  const D=DIFF[S.diff];let latMax=sp.grip*9.81*1.15+.0011*s*s;if(c.isPlayer){latMax*=D.pg*(GRIP[S.grip]||1);if(gas===0)latMax*=D.lift}if(c.off)latMax*=c.isPlayer?D.og:.62;if(W.B===BIOMES.winter)latMax*=.92;
+  const D=DIFF[S.diff];let latMax=sp.grip*9.81*1.15+.0011*s*s;if(c.isPlayer){latMax*=D.pg*(GRIP[S.grip]||1);if(gas===0)latMax*=D.lift}else latMax*=AISK[S.ai].ag;if(c.off)latMax*=c.isPlayer?D.og:.62;if(W.B===BIOMES.winter)latMax*=.92;
   if(human&&s>1){const ax=Math.abs(c.steer);k=Math.sign(c.steer)*(1-(1-ax)*(1-ax))*Math.min(.2/(1+s/21),1.12*latMax/(s*s))}
   const dem=s*s*Math.abs(k);c.slip=0;
   if(dem>latMax&&s>1){c.slip=(dem-latMax)/latMax;k=Math.sign(k)*latMax/(s*s);c.v-=sgn*Math.min(c.slip,1.6)*(c.isPlayer&&gas===0?D.scrub:2.4)*dt}
@@ -938,10 +940,10 @@ function aiInput(c,dt){const ai=c.ai,N=W.N,sp=c.spec,s=Math.max(c.v,4);ai.t+=dt;
   off=clamp(off,-W.hw+1.6,W.hw-1.6);ai.off=lerp(ai.off,off,1-Math.exp(-dt*1.3));
   const look=Math.round(4+s*.32),j=(c.idx+look)%N,tx=W.PX[j]+W.RX[j]*ai.off,tz=W.PZ[j]+W.RZ[j]*ai.off;
   const da=wrapA(Math.atan2(tz-c.z,tx-c.x)-c.h);
-  let skill=ai.skill;if(player&&!player.finished){const gap=c.prog-player.prog;const rb=DIFF[S.diff].rb;skill*=gap>120?rb[0]:gap<-150?rb[1]:1}
-  const latB=sp.grip*9.81*1.15*skill;let target=sp.top/3.6*skill;
+  let skill=ai.skill;if(player&&!player.finished){const gap=c.prog-player.prog;const rb=AISK[S.ai].rb;skill*=gap>120?rb[0]:gap<-150?rb[1]:1}
+  const latB=sp.grip*9.81*1.15*skill*(c.isPlayer?1:AISK[S.ai].ag);const AK=AISK[S.ai];let target=sp.top/3.6*skill*(c.isPlayer?1:AK.pw);
   const scan=Math.min(Math.round(s*s/(2*10)/W.SEG)+20,N/3);
-  for(let k=2;k<scan;k+=2){const cv=W.CU[(c.idx+k)%N];if(cv<.0016)continue;const vm=Math.sqrt(latB/Math.max(cv-.0011*skill,.0003))*.96;const allow=Math.sqrt(vm*vm+2*10.5*k*W.SEG);if(allow<target)target=allow}
+  for(let k=2;k<scan;k+=2){const cv=W.CU[(c.idx+k)%N];if(cv<.0016)continue;const vm=Math.sqrt(latB/Math.max(cv-.0011*skill,.0003))*AK.ca;const allow=Math.sqrt(vm*vm+2*AK.bd*k*W.SEG);if(allow<target)target=allow}
   target=Math.min(target,follow);return{steer:clamp(da*3.2,-1,1),gas:c.v<target-.4?1:0,brake:c.v>target+1.2?clamp((c.v-target)/5,.25,1):0}}
 
 /* ---------- heli ---------- */
@@ -993,7 +995,7 @@ function menuPose(){player.reset();const i=Math.round(W.N*.0)+6;player.idx=i;pla
 function startRace(){if(!ready){pendingStart=true;return}initAudio();store.set('settings',S);clearAI();
   const pool=CARS.map((c,i)=>i).filter(i=>i!==S.car),r=rng(Date.now()%100000);
   for(let k=0;k<S.opp;k++){const ci=pool[Math.floor(r()*pool.length)],spec=CARS[ci];const c=new Car(spec,PAINTS[(ci+k*3)%PAINTS.length]===spec.paint?spec.paint:(r()<.5?spec.paint:PAINTS[Math.floor(r()*PAINTS.length)]),AI_NAMES[k%AI_NAMES.length],false);
-    c.ai={skill:DIFF[S.diff].s*(.97+r()*.05),lane:(r()-.5)*W.hw,off:0,t:r()*50,ph:r()*6};cars.push(c)}
+    c.ai={skill:AISK[S.ai].s*(.97+r()*.05),lane:(r()-.5)*W.hw,off:0,t:r()*50,ph:r()*6};cars.push(c)}
   resetRace()}
 function resetRace(){const all=cars;raceT=0;player.ai=null;camMode=S.cam||0;countT=3.6;finishShown=false;
   const ord=cars.filter(c=>c!==player).concat(player);ord.forEach((c,k)=>{c.reset();gridSlot(c,k);if(c.ai)c.ai.off=W.RQ.lat;placeCar(c)});
@@ -1014,7 +1016,7 @@ function finishRace(){state='finish';W.roadAt(player.x,player.z,player.idx);play
   setTimeout(showResults,2600)}
 function showResults(){if(state!=='finish')return;finishShown=true;const st=standings(),total=S.laps*W.N;
   $('resTitle').textContent=st[0]===player?'Võit!':'Finiš — '+(st.indexOf(player)+1)+'. koht';
-  $('resSub').textContent=W.T.name+' · '+S.laps+' ringi · '+DIFF[S.diff].name.toLowerCase()+' raskus';
+  $('resSub').textContent=W.T.name+' · '+S.laps+' ringi · '+'vastased: '+AISK[S.ai].name.toLowerCase()+' · juhtimine: '+DIFF[S.diff].name.toLowerCase();
   const tb=$('resBody');tb.innerHTML='';
   st.forEach((c,k)=>{const tr=document.createElement('tr');if(c===player)tr.className='me';const est=c.finished?fmt(c.finishT):'~'+fmt(raceT*total/Math.max(c.prog,1));
     [String(k+1),c.name,c.spec.name,est,fmt(c.best)].forEach((t,j)=>{const td=document.createElement('td');td.textContent=t;if(j>2)td.className='r';tr.append(td)});tb.append(tr)});
@@ -1138,7 +1140,7 @@ function renderMenu(){
   $('gripNote').textContent='× '+DIFF[S.diff].name.toLowerCase()+' '+DIFF[S.diff].pg.toFixed(2).replace('.',',')+' = ×'+(DIFF[S.diff].pg*GRIP[S.grip]).toFixed(2).replace('.',',');
   $('stats').innerHTML=stats.map(s=>`<div class="st"><span>${s[0]}</span><div class="tr"><i style="width:${Math.round(clamp(s[1],.06,1)*100)}%"></i></div><span class="num">${s[2]}</span></div>`).join('');
   const pc=S.paint||sp.paint,pp=$('paints');pp.innerHTML='';[...new Set([sp.paint,...PAINTS])].forEach(h=>{const b=document.createElement('button');b.style.background=h;b.className=h===pc?'on':'';b.setAttribute('aria-label','Värv '+h);b.onclick=()=>{S.paint=h;store.set('settings',S);if(player)player.mesh.userData.paint.color.copy(col(h));showcaseT=4.5;renderMenu()};pp.append(b)});
-  const segs={laps:[[1,'1'],[2,'2'],[3,'3'],[5,'5']],opp:[[0,'0'],[3,'3'],[5,'5'],[7,'7']],diff:DIFF.map((d,i)=>[i,d.name]),steer:STEER.slice(0,3).map((d,i)=>[i,d.name]),grip:GRIPN.map((n,i)=>[i,n]),cam:[[0,'Jälitus'],[1,'Salong'],[2,'FPV'],[3,'Kapott'],[4,'Kauge']],gear:[['auto','Automaat'],['manual','Manuaal']],q:QUAL.map((q,i)=>[i,q.name])};
+  const segs={laps:[[1,'1'],[2,'2'],[3,'3'],[5,'5']],opp:[[0,'0'],[3,'3'],[5,'5'],[7,'7']],diff:DIFF.map((d,i)=>[i,d.name]),ai:AISK.map((d,i)=>[i,d.name]),steer:STEER.slice(0,3).map((d,i)=>[i,d.name]),grip:GRIPN.map((n,i)=>[i,n]),cam:[[0,'Jälitus'],[1,'Salong'],[2,'FPV'],[3,'Kapott'],[4,'Kauge']],gear:[['auto','Automaat'],['manual','Manuaal']],q:QUAL.map((q,i)=>[i,q.name])};
   document.querySelectorAll('.seg').forEach(el=>{const k=el.dataset.k;el.innerHTML='';segs[k].forEach(([v,l])=>{const b=document.createElement('button');b.textContent=l;b.className=S[k]===v?'on':'';b.onclick=()=>{const was=S[k];S[k]=v;if(k==='cam')showcaseT=0;store.set('settings',S);renderMenu();if(k==='q'&&was!==v){resize();loadTrack()}};el.append(b)})});
   $('manKeys').hidden=S.gear!=='manual'}
 function changeCar(d){S.car=(S.car+d+CARS.length)%CARS.length;S.paint=null;store.set('settings',S);makePlayer();if(W)menuPose();showcaseT=4.5;renderMenu()}
