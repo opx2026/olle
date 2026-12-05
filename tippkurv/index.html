@@ -2,7 +2,7 @@
 <html lang="et">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Tippkurv</title>
 <style>
 /* VOICE: kiire, enesekindel, võistlusraja tööriistakast — mitte reklaam
@@ -47,11 +47,12 @@ button:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
 .logo{font:800 clamp(38px,5vw,56px)/.9 "Saira Condensed",sans-serif;transform:skewX(-10deg);margin:0}
 .logo span{color:var(--acc)}
 .tag{color:#e6e2da;margin:6px 0 0;font-size:16px}
-.keys{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:#e8e5df}
-.keys kbd{font:600 13px Saira;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:1px 7px;margin-right:4px}
+.keys{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:14px;color:#e8e5df}
+.seg.lang{background:rgba(11,14,19,.62);text-shadow:none;margin-left:4px}.seg.lang button{min-height:30px;padding:3px 10px;font-size:14px}
+.keys kbd{font:600 13px Saira,sans-serif;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:1px 7px;margin-right:4px}
 .col{display:flex;flex-direction:column;min-height:0;padding:16px}
 .col h2{font:700 20px/1.1 Saira;margin:0 0 12px;display:flex;justify-content:space-between;align-items:baseline}
-.col h2 small{font:500 14px Saira;color:var(--mut)}
+.col h2 small{font:500 14px Saira,sans-serif;color:var(--mut)}
 #tracks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;overflow:auto;padding-right:4px;scrollbar-width:thin}
 .trk{position:relative;text-align:left;background:rgba(255,255,255,.04);border:1.5px solid transparent;border-radius:11px;padding:10px;display:grid;gap:4px;transition:border-color .15s,background .15s}
 .trk:hover{background:rgba(255,255,255,.08)}
@@ -101,7 +102,7 @@ button:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
 <section id="menu">
  <header>
   <div><h1 class="logo">TIPP<span>KURV</span></h1><p class="tag">Seitseteist rada, kaheksa sportautot, üks finišijoon.</p></div>
-  <div class="keys"><span><kbd>↑</kbd>gaas</span><span><kbd>↓</kbd>pidur / tagurpidi</span><span><kbd>←</kbd><kbd>→</kbd>rool</span><span><kbd>C</kbd><kbd>1–5</kbd>vaade</span><span><kbd>M</kbd>heli</span><span><kbd>Esc</kbd>paus</span><span id="manKeys" hidden><kbd>X</kbd><kbd>Z</kbd>käik üles/alla</span></div>
+  <div class="keys"><span><kbd>↑</kbd>gaas</span><span><kbd>↓</kbd>pidur / tagurpidi</span><span><kbd>←</kbd><kbd>→</kbd>rool</span><span><kbd>C</kbd><kbd>1–5</kbd>vaade</span><span><kbd>M</kbd>heli</span><span><kbd>Esc</kbd>paus</span><span id="manKeys" hidden><kbd>X</kbd><kbd>Z</kbd>käik üles/alla</span><div class="seg lang" data-k="lang" role="group" aria-label="Keel"></div></div>
  </header>
  <div class="panel col"><h2>Rada <small id="trkCount"></small></h2><div id="tracks"></div></div>
  <div class="spacer"></div>
@@ -123,6 +124,7 @@ button:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
   <div class="opt"><span>Juhtimise raskus</span><div class="seg" data-k="diff"></div></div>
   <div class="opt"><span>Käigukast</span><div class="seg" data-k="gear"></div></div>
   <div class="opt"><span>Vaade</span><div class="seg" data-k="cam"></div></div>
+  <div class="opt touch-only"><span>Roolimine</span><div class="seg" data-k="tilt"></div></div>
   <div class="opt"><span>Graafika</span><div class="seg" data-k="q"></div></div>
   <button class="go" id="go"><span>SÕIDA</span></button>
  </footer>
@@ -139,7 +141,7 @@ button:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
 .tms b{font:600 18px "Saira Condensed",sans-serif;color:var(--ink);text-align:right}
 .board{position:absolute;right:18px;top:16px;margin:0;padding:8px 0;list-style:none;min-width:190px;font-size:14px}
 .board li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;padding:3px 14px;align-items:center}
-.board li i{font:700 15px "Saira Condensed";font-style:normal;color:var(--mut)}
+.board li i{font:700 15px "Saira Condensed",sans-serif;font-style:normal;color:var(--mut)}
 .board li.me{background:rgba(255,77,46,.22)}
 .board li.me i{color:var(--acc2)}
 .board li em{font-style:normal;color:var(--mut);font-size:13px}
@@ -147,7 +149,7 @@ button:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
 #gauge{position:absolute;right:14px;bottom:10px;width:230px;height:230px}
 .msg{position:absolute;left:50%;top:22%;transform:translateX(-50%);font:800 clamp(30px,5vw,54px)/1 "Saira Condensed",sans-serif;text-align:center;opacity:0;transition:opacity .25s;white-space:nowrap}
 .msg.on{opacity:1}
-.msg small{display:block;font:600 20px Saira;margin-top:6px;color:#fff}
+.msg small{display:block;font:600 20px Saira,sans-serif;margin-top:6px;color:#fff}
 .msg.warn{color:var(--acc2)}
 .lights{position:absolute;left:50%;top:12%;transform:translateX(-50%);display:flex;gap:16px;padding:14px 20px}
 .lights i{width:46px;height:46px;border-radius:50%;background:#2a1010;box-shadow:inset 0 -4px 8px rgba(0,0,0,.6)}
@@ -226,6 +228,7 @@ button:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
  <div id="lights" class="lights panel" hidden><i></i><i></i><i></i></div>
  <div id="msg" class="msg"></div>
  <div id="camtag" class="camtag"></div>
+ <div id="tbar" class="touch-only"><button id="tPause" aria-label="Paus">❚❚</button><button id="tCam" aria-label="Vaade">◉</button></div>
 </div>
 
 <style>
@@ -243,16 +246,36 @@ button:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
 .res td.r,.res th.r{text-align:right;white-space:nowrap;font-family:"Saira Condensed",sans-serif;font-size:17px}
 .res tr.me td{color:var(--acc2);font-weight:600}
 </style>
-<div id="pause" class="modal" hidden><div class="box panel"><h2>Paus</h2><p>Sõit on peatatud. Klahv Esc jätkab.</p><div class="btns"><button class="btn pri" id="resume">Jätka</button><button class="btn" id="restart1">Alusta uuesti</button><button class="btn" id="toMenu1">Menüüsse</button></div></div></div>
+<div id="pause" class="modal" hidden><div class="box panel"><h2>Paus</h2><p><span>Sõit on peatatud.</span> <span class="kb">Klahv Esc jätkab.</span></p><div class="btns"><button class="btn pri" id="resume">Jätka</button><button class="btn" id="restart1">Alusta uuesti</button><button class="btn" id="toMenu1">Menüüsse</button></div></div></div>
 <div id="results" class="modal" hidden><div class="box panel"><h2 id="resTitle">Finiš</h2><p id="resSub"></p><table class="res"><thead><tr><th>Koht</th><th>Sõitja</th><th>Auto</th><th class="r">Koguaeg</th><th class="r">Parim ring</th></tr></thead><tbody id="resBody"></tbody></table><div class="btns"><button class="btn pri" id="restart2">Sõida uuesti</button><button class="btn" id="toMenu2">Menüüsse</button></div></div></div>
 
 <style>
-#touch{position:fixed;inset:auto 0 0 0;z-index:6;display:flex;justify-content:space-between;padding:14px;pointer-events:none}
-#touch div{display:flex;gap:12px}
-#touch button{pointer-events:auto;width:78px;height:78px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(10,12,16,.45);font:700 15px Saira;touch-action:none}
-#touch button.on{background:rgba(255,77,46,.6)}
+#touch{position:fixed;inset:auto 0 0 0;z-index:6;display:flex;justify-content:space-between;align-items:flex-end;padding:12px;pointer-events:none}
+#touch div{display:flex;gap:12px;align-items:flex-end}
+#touch button{pointer-events:auto;width:84px;height:84px;border-radius:50%;border:1.5px solid rgba(255,255,255,.3);background:rgba(10,12,16,.5);font:700 16px Saira,sans-serif;touch-action:none;-webkit-tap-highlight-color:transparent}
+#touch button.on{background:rgba(255,77,46,.65)}
+#touch.tilt .nb,#touch:not(.tilt) .tb{display:none}
+#touch.tilt button{width:min(30vw,190px);height:min(30vh,120px);min-height:84px;border-radius:22px;font-size:20px;letter-spacing:.02em}
+#touch.tilt button[data-t=gas]{border-color:rgba(61,220,132,.7)}#touch.tilt button[data-t=gas].on{background:rgba(61,220,132,.55)}
+#touch.tilt button[data-t=brake]{border-color:rgba(255,77,46,.8)}
+.touch-only{display:none!important}body.touch .opt.touch-only{display:flex!important}body.touch #tbar{display:flex!important}
+#tbar{position:absolute;left:50%;top:8px;transform:translateX(-50%);gap:10px;pointer-events:none}
+#tbar button{pointer-events:auto;width:46px;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(10,12,16,.55);font:700 15px Saira,sans-serif;touch-action:manipulation}
+body.touch{touch-action:manipulation;overscroll-behavior:none}
+body.touch .keys>span{display:none}
+body.touch .board,body.touch .kb{display:none}
+body.touch #mini{left:auto;right:10px;top:10px;bottom:auto;width:96px;height:96px}
+body.touch #gauge{left:auto;right:8px;top:110px;bottom:auto;width:100px;height:100px}
+body.touch .tl{left:10px;top:10px;min-width:0;padding:8px 12px;gap:3px}
+body.touch .pos b{font-size:40px}body.touch .pos span{font-size:18px}body.touch .lapl b{font-size:18px}
+body.touch .tms{font-size:12px;gap:0 10px}body.touch .tms b{font-size:15px}
+body.touch .lights{top:56px;padding:10px 14px;gap:12px}body.touch .lights i{width:36px;height:36px}
+body.touch .msg{top:38%}
+body.touch .camtag{bottom:auto;top:54px}
+@media(max-width:900px) and (max-height:520px){#menu header{margin-bottom:96px}.logo{font-size:34px}}
+@media(max-width:520px){body.touch #tbar{left:10px;top:150px;transform:none}body.touch .lights{top:190px}}
 </style>
-<div id="touch" hidden><div><button data-t="left">◀</button><button data-t="right">▶</button></div><div><button data-t="brake">Pidur</button><button data-t="gas">Gaas</button></div></div>
+<div id="touch" hidden><div><button data-t="left" class="nb" aria-label="Vasakule">◀</button><button data-t="right" class="nb" aria-label="Paremale">▶</button><button data-t="gas" class="tb">Gaas</button></div><div><button data-t="brake">Pidur</button><button data-t="gas" class="nb">Gaas</button></div></div>
 
 <script>/**
  * @license
@@ -349,8 +372,11 @@ const QUAL=[{name:'Madal',pr:1,dens:.35,shadow:1024,treeShadow:false,seg:220,gra
 const STEER=[{name:'Sujuv',rise:2.2,ret:4.5},{name:'Keskmine',rise:3.4,ret:6},{name:'Terav',rise:5,ret:8},{rise:3.4,ret:6}],GRIP=[.8,1,1.25,1.5],GRIPN=['Väike','Tavaline','Suur','Väga suur'];
 const AISK=[{name:'Algajad',s:.8,rb:[.88,1],ag:1,pw:1,bd:10.5,ca:.96},{name:'Keskmised',s:.9,rb:[.95,1.02],ag:1.15,pw:1,bd:10.5,ca:.96},{name:'Meistrid',s:1,rb:[1,1.04],ag:1.6,pw:1.12,bd:11.5,ca:.97}];
 const DIFF=[{name:'Kerge',s:.8,pg:2.2,lift:1.25,scrub:6,rb:[.88,1],eb:3.5,og:.88},{name:'Keskmine',s:.9,pg:1.35,lift:1.18,scrub:4,rb:[.95,1.02],eb:2.4,og:.72},{name:'Raske',s:.99,pg:1,lift:1.08,scrub:2.6,rb:[.99,1.03],eb:1.6,og:.62}];
-const isTouch=matchMedia('(pointer:coarse)').matches;
-const S=Object.assign({track:0,car:1,paint:null,laps:3,opp:5,diff:1,gear:'auto',q:isTouch?0:2,cam:0,steer:1,grip:1,ai:null},store.get('settings')||{});if(!AISK[S.ai])S.ai=S.diff;
+const isTouch=matchMedia('(pointer:coarse)').matches;if(isTouch)document.body.classList.add('touch');
+const S=Object.assign({track:0,car:1,paint:null,laps:3,opp:5,diff:1,gear:'auto',q:isTouch?0:2,cam:0,steer:1,grip:1,ai:null,lang:'et',tilt:1},store.get('settings')||{});if(!AISK[S.ai])S.ai=S.diff;
+if(S.lang!=='en')S.lang='et';
+const EN={"Sõit on peatatud.":"The race is paused.","Klahv Esc jätkab.":"Press Esc to continue.","Roolimine":"Steering","Kallutus":"Tilt","Nupud":"Buttons","Kallutusandur ei vasta":"No tilt sensor","Roolimine nuppudega":"Steering with buttons","Vasakule":"Left","Paremale":"Right","Seitseteist rada, kaheksa sportautot, üks finišijoon.": "Seventeen tracks, eight sports cars, one finish line.", "gaas": "throttle", "pidur / tagurpidi": "brake / reverse", "rool": "steer", "vaade": "view", "heli": "sound", "paus": "pause", "käik üles/alla": "gear up/down", "Rada": "Track", "Auto": "Car", "Värv": "Paint", "Rooli tundlikkus": "Steering sensitivity", "Haarduvus": "Grip", "Ringe": "Laps", "Vastaseid": "Opponents", "Vastaste oskused": "Opponent skill", "Juhtimise raskus": "Handling difficulty", "Käigukast": "Gearbox", "Vaade": "View", "Graafika": "Graphics", "SÕIDA": "RACE", "LAEN…": "LOADING…", "Ring": "Lap", "Aeg": "Time", "Parim ring": "Best lap", "Eelmine": "Last", "Paus": "Paused", "Sõit on peatatud. Klahv Esc jätkab.": "The race is paused. Press Esc to continue.", "Jätka": "Resume", "Alusta uuesti": "Restart", "Menüüsse": "Menu", "Finiš": "Finish", "Koht": "Pos", "Sõitja": "Driver", "Koguaeg": "Total time", "Sõida uuesti": "Race again", "Pidur": "Brake", "Gaas": "Gas", "Laen mootorit…": "Loading…", "Eelmine auto": "Previous car", "Järgmine auto": "Next car", "Keel": "Language", "Rannamaantee": "Coast Road", "Alpi serpentiin": "Alpine Serpentine", "Punane kanjon": "Red Canyon", "Sügisene mets": "Autumn Forest", "Kuldsed künkad": "Golden Hills", "Põhjala talv": "Nordic Winter", "Türkiisne laguun": "Turquoise Lagoon", "Fjordi kaheksa": "Fjord Eight", "Tunnelimägi": "Tunnel Mountain", "Kanjonisild": "Canyon Bridge", "Nõmmerada": "Moor Trail", "Kadakasaare kaheksa": "Juniper Isle Eight", "Ruskeoru tunnel": "Russet Valley Tunnel", "Viinamäe sõlm": "Vineyard Knot", "Taiga sõlm": "Taiga Knot", "Vulkaanisaar": "Volcano Island", "Kotkapesa": "Eagle's Nest", "Saaremaa rannik": "Saaremaa coast", "Kõrgmäestik": "High mountains", "Kõrbeplatoo": "Desert plateau", "Lehtmetsa org": "Woodland valley", "Viinamägede maa": "Wine country", "Lumine taiga": "Snowy taiga", "Troopiline saar": "Tropical island", "Norra fjord": "Norwegian fjord", "Alpi kurud": "Alpine passes", "Kõrbekanjon": "Desert canyon", "Šoti mägismaa": "Scottish Highlands", "Lehtmetsa mäed": "Woodland hills", "Toskaana": "Tuscany", "Lapimaa": "Lapland", "Vaikne ookean": "Pacific Ocean", "Dolomiidid": "Dolomites", " · kaheksa": " · figure-eight", " · sild": " · bridge", " rada": " tracks", "Rekord ": "Record ", "Keskmootoriga superauto": "Mid-engine supercar", "Esimootoriga GT": "Front-engine GT", "Avatud roadster": "Open roadster", " · elektriline": " · electric", "Madal": "Low", "Keskm.": "Medium", "Kõrge": "High", "Sujuv": "Smooth", "Keskmine": "Medium", "Terav": "Sharp", "Väike": "Low", "Tavaline": "Normal", "Suur": "High", "Väga suur": "Very high", "Algajad": "Rookies", "Keskmised": "Average", "Meistrid": "Masters", "Kerge": "Easy", "Raske": "Hard", "Automaat": "Automatic", "Manuaal": "Manual", "Jälitus": "Chase", "Salong": "Cockpit", "Kapott": "Hood", "Kauge": "Far", "Jälituskaamera": "Chase camera", "Salongivaade": "Cockpit view", "FPV-droon": "FPV drone", "Kapotivaade": "Hood view", "Kaugvaade": "Far view", "Tippkiirus": "Top speed", "Kiirendus": "Acceleration", "Vale suund": "Wrong way", "Viimane ring!": "Final lap!", "Ringiaeg ": "Lap time ", " · isiklik parim": " · personal best", "Võit!": "Victory!", "Koguaeg ": "Total time ", "Heli väljas": "Sound off", "Heli sees": "Sound on", "finišis": "finished", "Sina": "You", "Finiš — ": "Finish — ", " ringi": " laps", "vastased: ": "opponents: ", "juhtimine: ": "handling: ", "Käivitamine ebaõnnestus: ": "Startup failed: ", "Värv ": "Paint ", "Ring ": "Lap ", "×1000 p/min": "×1000 rpm"};
+const T=s=>S.lang==='en'&&EN[s]!==undefined?EN[s]:s,place=n=>S.lang==='en'?n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')+' place':n+'. koht',dec=x=>S.lang==='en'?x:x.replace('.',',');
 
 function trackPts(T,n){const pts=[];for(let i=0;i<n;i++){let a=i/n*Math.PI*2;if(T.shape==='eight'){a+=.8;let x=Math.sin(a),z=T.q*Math.sin(a)*Math.cos(a);for(const[k,ax,az,ph]of T.p){x+=ax*Math.sin(k*a+ph);z+=az*Math.cos(k*a+ph)}pts.push([x*T.R*T.sx,z*T.R])}
   else{let r=1;for(const[k,am,ph]of T.h)r+=am*Math.sin(k*a+ph);pts.push([Math.cos(a)*r*T.R*T.sx,Math.sin(a)*r*T.R])}}return pts}
@@ -967,12 +993,12 @@ function updAudio(c,on){if(!eng)return;const t=AC.currentTime,ev=c.spec.ev;
   eng.rumble.gain.setTargetAtTime(on&&c.off?Math.min(Math.abs(c.v)/20,1)*.5:0,t,.08)}
 function beep(f,d=.18){if(!AC||muted)return;const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=f;g.gain.value=.12;g.gain.setTargetAtTime(0,AC.currentTime+d,.03);o.connect(g);g.connect(eng.master);o.start();o.stop(AC.currentTime+d+.2)}
 function thud(k){if(!AC||!eng)return;const s=AC.createBufferSource();s.buffer=eng.nb;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=500;const g=AC.createGain();g.gain.value=.6*k;g.gain.setTargetAtTime(0,AC.currentTime+.05,.08);s.connect(f);f.connect(g);g.connect(eng.master);s.start();s.stop(AC.currentTime+.5)}
-function setMute(m){muted=m;store.set('muted',m);if(eng)eng.master.gain.value=m?0:.55;msg(m?'Heli väljas':'Heli sees',1)}
+function setMute(m){muted=m;store.set('muted',m);if(eng)eng.master.gain.value=m?0:.55;msg(T(m?'Heli väljas':'Heli sees'),1)}
 
 /* ---------- sisend ---------- */
 const keys={},touch={};
 addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)&&state!=='menu')e.preventDefault();keys[e.code]=true;if(e.repeat)return;
-  if(state!=='menu'){let nm=-1;if(e.code==='KeyC')nm=(camMode+1)%5;const dg=/^Digit([1-5])$/.exec(e.code);if(dg)nm=+dg[1]-1;if(nm>=0){camMode=nm;S.cam=nm;store.set('settings',S);$('camtag').textContent=CAMN[camMode];clearTimeout(camtagT);camtagT=setTimeout(()=>$('camtag').textContent='',1500)}}
+  if(state!=='menu'){let nm=-1;if(e.code==='KeyC')nm=(camMode+1)%5;const dg=/^Digit([1-5])$/.exec(e.code);if(dg)nm=+dg[1]-1;if(nm>=0)setCam(nm)}
   if(e.code==='KeyM')setMute(!muted);
   if(e.code==='Escape'||e.code==='KeyP'){if(state==='race'||state==='count')pause(true);else if(state==='pause')pause(false)}
   if(player&&S.gear==='manual'&&!player.spec.ev&&(state==='race')){if(e.code==='KeyX'&&player.gear<6){player.gear++;player.shiftT=.12}if(e.code==='KeyZ'&&player.gear>1){player.gear--;player.shiftT=.1}}
@@ -980,7 +1006,22 @@ addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;if(state==='race'||state==='count')pause(true)});
 let camtagT=0;const CAMN=['Jälituskaamera','Salongivaade','FPV-droon','Kapotivaade','Kaugvaade'];
-function playerInput(){return{gas:keys.ArrowUp||keys.KeyW||touch.gas?1:0,brake:keys.ArrowDown||keys.KeyS||touch.brake?1:0,steer:((keys.ArrowRight||keys.KeyD||touch.right)?1:0)-((keys.ArrowLeft||keys.KeyA||touch.left)?1:0)}}
+function setCam(nm){camMode=nm;S.cam=nm;store.set('settings',S);$('camtag').textContent=T(CAMN[camMode]);clearTimeout(camtagT);camtagT=setTimeout(()=>$('camtag').textContent='',1500)}
+/* kallutusega roolimine (telefon): raskusjõu suund ekraani tasandis, sõltumata sellest, kuidas telefoni hoitakse */
+let tiltOn=false,tiltBad=false,tiltVal=0,tiltSeen=0;
+const tiltUse=()=>isTouch&&S.tilt&&tiltOn&&!tiltBad;
+function onOri(e){if(e.beta==null||e.gamma==null)return;tiltSeen=performance.now();const b=e.beta*Math.PI/180,g=e.gamma*Math.PI/180,so=screen.orientation,th=((so&&typeof so.angle==='number'?so.angle:window.orientation)||0)*Math.PI/180;
+  const x0=Math.cos(b)*Math.sin(g),y0=-Math.sin(b),dz=-Math.cos(b)*Math.cos(g),dx=x0*Math.cos(th)-y0*Math.sin(th),dy=x0*Math.sin(th)+y0*Math.cos(th);
+  const phi=Math.atan2(dx,Math.hypot(dy,dz))*180/Math.PI,max=[34,27,20][S.steer]||27,dead=2;tiltVal=clamp((Math.abs(phi)-dead)/(max-dead),0,1)*Math.sign(phi)}
+function tiltFail(){if(tiltBad)return;tiltBad=true;tiltVal=0;touchUI();if(state!=='menu')msg(T('Kallutusandur ei vasta'),2.5,true,T('Roolimine nuppudega'))}
+function touchUI(){$('touch').classList.toggle('tilt',!!(isTouch&&S.tilt&&!tiltBad))}
+function touchPrep(){if(!isTouch)return;touchUI();
+  try{const el=document.documentElement;if(el.requestFullscreen&&!document.fullscreenElement)el.requestFullscreen().then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{})}catch(e){}
+  if(!S.tilt||tiltOn)return;const start=()=>{addEventListener('deviceorientation',onOri);tiltOn=true;tiltBad=false;touchUI();setTimeout(()=>{if(!tiltSeen)tiltFail()},3000)};
+  try{const D=window.DeviceOrientationEvent;if(D&&typeof D.requestPermission==='function')D.requestPermission().then(r=>r==='granted'?start():tiltFail()).catch(tiltFail);else if(D)start();else tiltFail()}catch(e){tiltFail()}}
+function playerInput(){return{gas:keys.ArrowUp||keys.KeyW||touch.gas?1:0,brake:keys.ArrowDown||keys.KeyS||touch.brake?1:0,steer:clamp(((keys.ArrowRight||keys.KeyD||touch.right)?1:0)-((keys.ArrowLeft||keys.KeyA||touch.left)?1:0)+(tiltUse()?tiltVal:0),-1,1)}}
+$('touch').addEventListener('contextmenu',e=>e.preventDefault());
+$('tPause').onclick=()=>{if(state==='race'||state==='count')pause(true)};$('tCam').onclick=()=>{if(state!=='menu')setCam((camMode+1)%5)};
 document.querySelectorAll('#touch button').forEach(b=>{const k=b.dataset.t;const on=e=>{e.preventDefault();touch[k]=true;b.classList.add('on')},off=e=>{touch[k]=false;b.classList.remove('on')};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off)});
 
 /* ---------- võistlus ---------- */
@@ -1009,22 +1050,22 @@ function onLap(c){if(c.laps<=1){c.lapStart=raceT;return}
   if(c.laps>S.laps&&!c.finished){c.finished=true;c.finishT=raceT;c.finOrder=cars.filter(o=>o.finished).length;
     if(c===player)finishRace()}
   if(c===player&&!c.finished){const key='best:'+W.T.id,rec=store.get(key);if(!rec||lt<rec.t){store.set(key,{t:lt,car:c.spec.name})}
-    msg(c.laps===S.laps?'Viimane ring!':'Ring '+c.laps+' / '+S.laps,2.2,false,'Ringiaeg '+fmt(lt)+(pb&&c.laps>2?' · isiklik parim':''))}
+    msg(c.laps===S.laps?T('Viimane ring!'):T('Ring ')+c.laps+' / '+S.laps,2.2,false,T('Ringiaeg ')+fmt(lt)+(pb&&c.laps>2?T(' · isiklik parim'):''))}
   if(c===player&&c.finished){const key='best:'+W.T.id,rec=store.get(key);if(!rec||lt<rec.t)store.set(key,{t:lt,car:c.spec.name})}}
 function standings(){return cars.slice().sort((a,b)=>{if(a.finished&&b.finished)return a.finishT-b.finishT;if(a.finished)return -1;if(b.finished)return 1;return b.prog-a.prog})}
-function finishRace(){state='finish';W.roadAt(player.x,player.z,player.idx);player.ai={skill:.8,lane:W.RQ.lat,off:W.RQ.lat,t:0,ph:0};const pl=standings().indexOf(player)+1;msg(pl===1?'Võit!':pl+'. koht',3,false,'Koguaeg '+fmt(player.finishT));
+function finishRace(){state='finish';W.roadAt(player.x,player.z,player.idx);player.ai={skill:.8,lane:W.RQ.lat,off:W.RQ.lat,t:0,ph:0};const pl=standings().indexOf(player)+1;msg(pl===1?T('Võit!'):place(pl),3,false,T('Koguaeg ')+fmt(player.finishT));
   setTimeout(showResults,2600)}
 function showResults(){if(state!=='finish')return;finishShown=true;const st=standings(),total=S.laps*W.N;
-  $('resTitle').textContent=st[0]===player?'Võit!':'Finiš — '+(st.indexOf(player)+1)+'. koht';
-  $('resSub').textContent=W.T.name+' · '+S.laps+' ringi · '+'vastased: '+AISK[S.ai].name.toLowerCase()+' · juhtimine: '+DIFF[S.diff].name.toLowerCase();
+  $('resTitle').textContent=st[0]===player?T('Võit!'):T('Finiš — ')+place(st.indexOf(player)+1);
+  $('resSub').textContent=T(W.T.name)+' · '+S.laps+T(' ringi')+' · '+T('vastased: ')+T(AISK[S.ai].name).toLowerCase()+' · '+T('juhtimine: ')+T(DIFF[S.diff].name).toLowerCase();
   const tb=$('resBody');tb.innerHTML='';
   st.forEach((c,k)=>{const tr=document.createElement('tr');if(c===player)tr.className='me';const est=c.finished?fmt(c.finishT):'~'+fmt(raceT*total/Math.max(c.prog,1));
-    [String(k+1),c.name,c.spec.name,est,fmt(c.best)].forEach((t,j)=>{const td=document.createElement('td');td.textContent=t;if(j>2)td.className='r';tr.append(td)});tb.append(tr)});
+    [String(k+1),T(c.name),c.spec.name,est,fmt(c.best)].forEach((t,j)=>{const td=document.createElement('td');td.textContent=t;if(j>2)td.className='r';tr.append(td)});tb.append(tr)});
   $('results').hidden=false;$('hud').hidden=true;$('touch').hidden=true}
 function pause(on){if(on){pausedFrom=state;state='pause';$('pause').hidden=false;if(eng)eng.g.gain.value=0}else{state=pausedFrom;$('pause').hidden=true}}
 let pausedFrom='race';
 function toMenu(){state='menu';clearAI();$('hud').hidden=true;$('results').hidden=true;$('pause').hidden=true;$('touch').hidden=true;$('menu').hidden=false;menuPose();renderMenu()}
-$('resume').onclick=()=>pause(false);$('restart1').onclick=()=>{initAudio();resetRace()};$('restart2').onclick=()=>{initAudio();resetRace()};$('toMenu1').onclick=toMenu;$('toMenu2').onclick=toMenu;$('go').onclick=startRace;
+$('resume').onclick=()=>pause(false);$('restart1').onclick=()=>{initAudio();resetRace()};$('restart2').onclick=()=>{initAudio();resetRace()};$('toMenu1').onclick=toMenu;$('toMenu2').onclick=toMenu;$('go').onclick=()=>{touchPrep();startRace()};
 
 /* ---------- HUD ---------- */
 const gctx=$('gauge').getContext('2d'),mctx=$('mini').getContext('2d');
@@ -1041,7 +1082,7 @@ function drawGauge(c){const g=gctx,cx=230,cy=236,r=190;g.clearRect(0,0,460,460);
   g.font='600 26px Saira,sans-serif';g.fillStyle='rgba(255,255,255,.6)';g.fillText('km/h',cx,cy+72);
   const gl=c.rev?'R':c.spec.ev?'E':(c.v<.3&&c.gas===0?'N':(S.gear==='auto'?'A':'')+c.gear);
   g.font='800 54px "Saira Condensed",sans-serif';g.fillStyle=c.rev?'#ffb020':'#ff4d2e';g.fillText(gl,cx,cy+138);
-  if(!c.spec.ev){g.font='600 20px Saira,sans-serif';g.fillStyle='rgba(255,255,255,.5)';g.fillText('×1000 p/min',cx,cy-78)}}
+  if(!c.spec.ev){g.font='600 20px Saira,sans-serif';g.fillStyle='rgba(255,255,255,.5)';g.fillText(T('×1000 p/min'),cx,cy-78)}}
 function drawMini(){const g=mctx,m=W.mini;g.clearRect(0,0,380,380);g.lineJoin='round';g.lineCap='round';
   g.strokeStyle='rgba(8,10,14,.75)';g.lineWidth=20;g.stroke(m.path);g.strokeStyle='rgba(255,255,255,.88)';g.lineWidth=8;g.stroke(m.path);
   const sx=W.PX[0]*m.msc+m.mox,sz=W.PZ[0]*m.msc+m.moz;g.fillStyle='#ff4d2e';g.fillRect(sx-7,sz-7,14,14);
@@ -1050,8 +1091,8 @@ function drawMini(){const g=mctx,m=W.mini;g.clearRect(0,0,380,380);g.lineJoin='r
 function updHud(dt){const st=standings(),pos=st.indexOf(player)+1;
   $('hPos').textContent=pos;$('hLap').textContent=Math.min(Math.max(player.laps,1),S.laps)+' / '+S.laps;
   $('hTime').textContent=fmt(state==='count'?0:player.finished?player.finishT:raceT);$('hBest').textContent=fmt(player.best);$('hLast').textContent=fmt(player.last);
-  boardT-=dt;if(boardT<=0){boardT=.3;const b=$('board');b.innerHTML='';st.forEach((c,k)=>{const li=document.createElement('li');if(c===player)li.className='me';const i=document.createElement('i');i.textContent=k+1;const n=document.createElement('span');n.textContent=c.name;const e=document.createElement('em');
-    e.textContent=c.finished?'finišis':k===0?'':'+'+Math.max(0,(st[0].prog-c.prog)*W.SEG/Math.max(st[0].v,20)).toFixed(1)+' s';li.append(i,n,e);b.append(li)})}
+  boardT-=dt;if(boardT<=0){boardT=.3;const b=$('board');b.innerHTML='';st.forEach((c,k)=>{const li=document.createElement('li');if(c===player)li.className='me';const i=document.createElement('i');i.textContent=k+1;const n=document.createElement('span');n.textContent=T(c.name);const e=document.createElement('em');
+    e.textContent=c.finished?T('finišis'):k===0?'':'+'+Math.max(0,(st[0].prog-c.prog)*W.SEG/Math.max(st[0].v,20)).toFixed(1)+' s';li.append(i,n,e);b.append(li)})}
   drawGauge(player);drawMini();
   if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').className='msg'}}
 
@@ -1076,7 +1117,7 @@ function updCam(dt){const c=player,fx=Math.cos(c.h),fz=Math.sin(c.h),s=Math.abs(
     camera.fov=lerp(camera.fov,camMode===1?60:66+Math.min(s*.14,16),camMode===1?.3:.08);camera.updateProjectionMatrix();
     if(camMode===1){ckW.setAttribute('transform','rotate('+(c.steer*100).toFixed(1)+')');const kmh=Math.round(s*3.6),gl=c.rev?'R':c.spec.ev?'E':(c.v<.3&&!c.gas?'N':c.gear),rp=Math.round(clamp(c.rpmN,0,1)*100);
       const st=inMenu?null:standings(),key=kmh+'|'+gl+'|'+rp+'|'+(st?st.indexOf(c):'')+'|'+c.laps;
-      if(key!==ckLast){ckLast=key;ckS.textContent=kmh;ckG.textContent=gl;ckR.style.width=rp+'%';ckP.textContent=st?(st.indexOf(c)+1)+'. koht / '+st.length:c.spec.name;ckL.textContent=st?'Ring '+Math.min(Math.max(c.laps,1),S.laps)+' / '+S.laps:W.T.name}}
+      if(key!==ckLast){ckLast=key;ckS.textContent=kmh;ckG.textContent=gl;ckR.style.width=rp+'%';ckP.textContent=st?place(st.indexOf(c)+1)+' / '+st.length:c.spec.name;ckL.textContent=st?T('Ring ')+Math.min(Math.max(c.laps,1),S.laps)+' / '+S.laps:T(W.T.name)}}
     return}
   let tl;
   if(camMode===2){fpvH+=wrapA(c.h-fpvH)*Math.min(1,dt*2.6);const hx=Math.cos(fpvH),hz=Math.sin(fpvH);
@@ -1104,7 +1145,7 @@ function tick(dt){perfT+=dt*1000;
     for(let s=0;s<n;s++){for(const c of cars){const inp=c.ai&&(!c.isPlayer||c.finished)?aiInput(c,h):playerInput();c.gas=inp.gas;c.brake=inp.brake;physics(c,inp,h);updateIdx(c)}
       for(let a=0;a<cars.length;a++)for(let b=a+1;b<cars.length;b++)collide(cars[a],cars[b])}
     updAudio(player,true);
-    if(state==='race'){const tg=Math.atan2(W.TZ[player.idx],W.TX[player.idx]);if(Math.cos(player.h-tg)<-.3&&player.v>5){wrongT+=dt;if(wrongT>1.2&&msgT<=0)msg('Vale suund',1,true)}else wrongT=0}}
+    if(state==='race'){const tg=Math.atan2(W.TZ[player.idx],W.TX[player.idx]);if(Math.cos(player.h-tg)<-.3&&player.v>5){wrongT+=dt;if(wrongT>1.2&&msgT<=0)msg(T('Vale suund'),1,true)}else wrongT=0}}
   else if(state!=='count')updAudio(player,false);
   for(const c of cars)placeCar(c);
   if(state!=='menu'&&state!=='loading'&&state!=='pause'&&!finishShown)updHud(dt);
@@ -1124,7 +1165,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/10
 
 /* ---------- menüü ---------- */
 function renderMenu(){
-  $('trkCount').textContent=TRACKS.length+' rada';
+  $('trkCount').textContent=TRACKS.length+T(' rada');
   const tr=$('tracks');tr.innerHTML='';
   TRACKS.forEach((t,i)=>{const pts=trackPts(t,160);let mnx=1e9,mxx=-1e9,mnz=1e9,mxz=-1e9,L=0;pts.forEach(([x,z],k)=>{mnx=Math.min(mnx,x);mxx=Math.max(mxx,x);mnz=Math.min(mnz,z);mxz=Math.max(mxz,z);const q=pts[(k+1)%pts.length];L+=Math.hypot(q[0]-x,q[1]-z)});
     const sc=Math.min(150/(mxx-mnx),70/(mxz-mnz)),ox=90-(mnx+mxx)/2*sc,oz=42-(mnz+mxz)/2*sc;
@@ -1132,30 +1173,33 @@ function renderMenu(){
     const b=document.createElement('button');b.className='trk'+(i===S.track?' on':'');b.setAttribute('aria-pressed',i===S.track);
     const B=BIOMES[t.b],rec=store.get('best:'+t.id);
     b.innerHTML=`<svg viewBox="0 0 180 84" aria-hidden="true"><path d="${d}" fill="none" stroke="rgba(0,0,0,.5)" stroke-width="7" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cx="${(pts[0][0]*sc+ox).toFixed(1)}" cy="${(pts[0][1]*sc+oz).toFixed(1)}" r="4.5" fill="#ff4d2e"/></svg><b></b><span></span><em></em>`;
-    b.querySelector('b').textContent=t.name;b.querySelector('span').innerHTML=`<i class="sw" style="background:${B.g.a}"></i>`;b.querySelector('span').append(t.place+' · '+(L/1000*1.02).toFixed(1)+' km'+[t.shape==='eight'?' · kaheksa':'',t.tun?' · tunnel':'',t.gorge||t.shape==='eight'?' · sild':''].join(''));
-    b.querySelector('em').textContent=rec?'Rekord '+fmt(rec.t):'';
+    b.querySelector('b').textContent=T(t.name);b.querySelector('span').innerHTML=`<i class="sw" style="background:${B.g.a}"></i>`;b.querySelector('span').append(T(t.place)+' · '+dec((L/1000*1.02).toFixed(1))+' km'+[t.shape==='eight'?T(' · kaheksa'):'',t.tun?' · tunnel':'',t.gorge||t.shape==='eight'?T(' · sild'):''].join(''));
+    b.querySelector('em').textContent=rec?T('Rekord ')+fmt(rec.t):'';
     b.onclick=()=>{if(S.track===i)return;S.track=i;store.set('settings',S);renderMenu();loadTrack()};tr.append(b)});
-  const sp=CARS[S.car];$('carName').textContent=sp.name;$('carType').textContent=TYPE_NAME[sp.type]+(sp.ev?' · elektriline':'');$('carIdx').textContent=(S.car+1)+' / '+CARS.length;
-  const stats=[['Tippkiirus',(sp.top-260)/100,sp.top+' km/h'],['Kiirendus',(3.9-sp.acc)/1.5,'0–100 '+sp.acc.toFixed(1)+' s'],['Haarduvus',(sp.grip*1.15*DIFF[S.diff].pg*GRIP[S.grip]-1.1)/3.6,(sp.grip*1.15*DIFF[S.diff].pg*GRIP[S.grip]).toFixed(2)+' g']];
-  $('gripNote').textContent='× '+DIFF[S.diff].name.toLowerCase()+' '+DIFF[S.diff].pg.toFixed(2).replace('.',',')+' = ×'+(DIFF[S.diff].pg*GRIP[S.grip]).toFixed(2).replace('.',',');
+  const sp=CARS[S.car];$('carName').textContent=sp.name;$('carType').textContent=T(TYPE_NAME[sp.type])+(sp.ev?T(' · elektriline'):'');$('carIdx').textContent=(S.car+1)+' / '+CARS.length;
+  const stats=[[T('Tippkiirus'),(sp.top-260)/100,sp.top+' km/h'],[T('Kiirendus'),(3.9-sp.acc)/1.5,'0–100 '+dec(sp.acc.toFixed(1))+' s'],[T('Haarduvus'),(sp.grip*1.15*DIFF[S.diff].pg*GRIP[S.grip]-1.1)/3.6,dec((sp.grip*1.15*DIFF[S.diff].pg*GRIP[S.grip]).toFixed(2))+' g']];
+  $('gripNote').textContent='× '+T(DIFF[S.diff].name).toLowerCase()+' '+dec(DIFF[S.diff].pg.toFixed(2))+' = ×'+dec((DIFF[S.diff].pg*GRIP[S.grip]).toFixed(2));
   $('stats').innerHTML=stats.map(s=>`<div class="st"><span>${s[0]}</span><div class="tr"><i style="width:${Math.round(clamp(s[1],.06,1)*100)}%"></i></div><span class="num">${s[2]}</span></div>`).join('');
-  const pc=S.paint||sp.paint,pp=$('paints');pp.innerHTML='';[...new Set([sp.paint,...PAINTS])].forEach(h=>{const b=document.createElement('button');b.style.background=h;b.className=h===pc?'on':'';b.setAttribute('aria-label','Värv '+h);b.onclick=()=>{S.paint=h;store.set('settings',S);if(player)player.mesh.userData.paint.color.copy(col(h));showcaseT=4.5;renderMenu()};pp.append(b)});
-  const segs={laps:[[1,'1'],[2,'2'],[3,'3'],[5,'5']],opp:[[0,'0'],[3,'3'],[5,'5'],[7,'7']],diff:DIFF.map((d,i)=>[i,d.name]),ai:AISK.map((d,i)=>[i,d.name]),steer:STEER.slice(0,3).map((d,i)=>[i,d.name]),grip:GRIPN.map((n,i)=>[i,n]),cam:[[0,'Jälitus'],[1,'Salong'],[2,'FPV'],[3,'Kapott'],[4,'Kauge']],gear:[['auto','Automaat'],['manual','Manuaal']],q:QUAL.map((q,i)=>[i,q.name])};
-  document.querySelectorAll('.seg').forEach(el=>{const k=el.dataset.k;el.innerHTML='';segs[k].forEach(([v,l])=>{const b=document.createElement('button');b.textContent=l;b.className=S[k]===v?'on':'';b.onclick=()=>{const was=S[k];S[k]=v;if(k==='cam')showcaseT=0;store.set('settings',S);renderMenu();if(k==='q'&&was!==v){resize();loadTrack()}};el.append(b)})});
+  const pc=S.paint||sp.paint,pp=$('paints');pp.innerHTML='';[...new Set([sp.paint,...PAINTS])].forEach(h=>{const b=document.createElement('button');b.style.background=h;b.className=h===pc?'on':'';b.setAttribute('aria-label',T('Värv ')+h);b.onclick=()=>{S.paint=h;store.set('settings',S);if(player)player.mesh.userData.paint.color.copy(col(h));showcaseT=4.5;renderMenu()};pp.append(b)});
+  const segs={laps:[[1,'1'],[2,'2'],[3,'3'],[5,'5']],opp:[[0,'0'],[3,'3'],[5,'5'],[7,'7']],diff:DIFF.map((d,i)=>[i,d.name]),ai:AISK.map((d,i)=>[i,d.name]),steer:STEER.slice(0,3).map((d,i)=>[i,d.name]),grip:GRIPN.map((n,i)=>[i,n]),cam:[[0,'Jälitus'],[1,'Salong'],[2,'FPV'],[3,'Kapott'],[4,'Kauge']],gear:[['auto','Automaat'],['manual','Manuaal']],lang:[['et','ET'],['en','EN']],tilt:[[1,'Kallutus'],[0,'Nupud']],q:QUAL.map((q,i)=>[i,q.name])};
+  document.querySelectorAll('.seg').forEach(el=>{const k=el.dataset.k;el.innerHTML='';segs[k].forEach(([v,l])=>{const b=document.createElement('button');b.textContent=T(l);b.className=S[k]===v?'on':'';b.onclick=()=>{const was=S[k];S[k]=v;if(k==='cam')showcaseT=0;store.set('settings',S);if(k==='lang')applyLang();if(k==='tilt'){tiltBad=false;touchUI()}renderMenu();if(k==='q'&&was!==v){resize();loadTrack()}};el.append(b)})});
   $('manKeys').hidden=S.gear!=='manual'}
 function changeCar(d){S.car=(S.car+d+CARS.length)%CARS.length;S.paint=null;store.set('settings',S);makePlayer();if(W)menuPose();showcaseT=4.5;renderMenu()}
 $('prevCar').onclick=()=>changeCar(-1);$('nextCar').onclick=()=>changeCar(1);
 addEventListener('keydown',e=>{if(state!=='menu')return;if(e.code==='ArrowRight')changeCar(1);if(e.code==='ArrowLeft')changeCar(-1)});
 let ready=false,pendingStart=false,buildT=0;
-function setBusy(b){ready=!b;document.documentElement.dataset.ready=b?'0':'1';const g=$('go');g.classList.toggle('busy',b);g.firstElementChild.textContent=b?'LAEN…':'SÕIDA'}
+function setBusy(b){ready=!b;document.documentElement.dataset.ready=b?'0':'1';const g=$('go');g.classList.toggle('busy',b);g.firstElementChild.textContent=T(b?'LAEN…':'SÕIDA')}
 function loadTrack(){setBusy(true);clearTimeout(buildT);buildT=setTimeout(()=>{
   try{buildWorld(S.track);if(!player)makePlayer();cars=[player];menuPose();
     requestAnimationFrame(()=>requestAnimationFrame(()=>{canvas.classList.add('on');setBusy(false);if(pendingStart){pendingStart=false;if(state==='menu')startRace()}}))}
-  catch(err){$('loadTxt').textContent='Käivitamine ebaõnnestus: '+err.message;$('load').className='load';console.error(err)}},30)}
+  catch(err){$('loadTxt').textContent=T('Käivitamine ebaõnnestus: ')+err.message;$('load').className='load';console.error(err)}},30)}
 
 /* ---------- käivitus: menüü kohe, maailm ehitatakse selle taga ---------- */
 {const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Saira:wght@400;500;600;700&family=Saira+Condensed:wght@600;700;800&display=swap';document.head.append(l)}
-resize();state='menu';renderMenu();requestAnimationFrame(frame);requestAnimationFrame(()=>loadTrack());
+const I18N=[],I18A=[...document.querySelectorAll('[aria-label]')].map(e=>[e,e.getAttribute('aria-label')]);
+{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const t=n.nodeValue.trim();if(t&&EN[t]!==undefined&&!n.parentElement.closest('script,style'))I18N.push([n,n.nodeValue,t])}}
+function applyLang(){document.documentElement.lang=S.lang;for(const[n,raw,t]of I18N)n.nodeValue=raw.replace(t,T(t));for(const[e,a]of I18A)e.setAttribute('aria-label',T(a));ckLast='';boardT=0;setBusy(!ready)}
+resize();state='menu';applyLang();renderMenu();requestAnimationFrame(frame);requestAnimationFrame(()=>loadTrack());
 }
 </script>
 </body>
