@@ -763,7 +763,7 @@ function buildFormula(spec,paintHex){
   return grp;
 }
 function buildCar(spec,paintHex){
-  if(spec.type==='formula')return buildFormula(spec,paintHex);if(spec.type==='truck'||spec.type==='bus')return buildBig(spec,paintHex);
+  if(spec.type==='formula')return buildFormula(spec,paintHex);if(spec.type==='truck'||spec.type==='bus'||spec.type==='tractor')return buildBig(spec,paintHex);
   const pf=PROF[spec.type],grp=new THREE.Group(),body=new THREE.Group();grp.add(body);
   const CN=pf.cn||3,CT=pf.ct??.34,L=pf.L,YT=x=>cr1(pf.yt,x),YB=x=>cr1(pf.yb,x),HW=x=>cr1(pf.hw,x);
   const paint=new THREE.MeshPhysicalMaterial({color:col(paintHex),metalness:.6,roughness:.28,clearcoat:1,clearcoatRoughness:.04,envMapIntensity:1.25});
@@ -1134,7 +1134,7 @@ function nearestRoadPoint(x,z,minRank=0){let best=1e18,bR=null,bi=0;for(const R 
 const BLD=[];const BG=new Map(),BGC=40;
 function addBld(b){{const hm=b[0],ty=b[1],P=b.slice(2),n=P.length/2;if(n<3)return;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,cx=0,cz=0,ar=0;
     for(let i=0;i<n;i++){const x=P[2*i],z=P[2*i+1];x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z);cx+=x;cz+=z;const j=(i+1)%n;ar+=P[2*i]*P[2*j+1]-P[2*j]*P[2*i+1]}
-    ar=Math.abs(ar)/2;const B={P:Float32Array.from(P),n,x0,x1,z0,z1,cx:cx/n,cz:cz/n,ar,hm,ty};const k=BLD.length;BLD.push(B);for(const m of MARKS.b)if(m[0]>=x0&&m[0]<=x1&&m[1]>=z0&&m[1]<=z1&&pip(B.P,n,m[0],m[1])){B.lm=m[2];B.nm=m[3]||'';break}
+    ar=Math.abs(ar)/2;const B={P:Float32Array.from(P),n,x0,x1,z0,z1,cx:cx/n,cz:cz/n,ar,hm,ty};const k=BLD.length;BLD.push(B);B.ip=ipFind(B);for(const m of MARKS.b)if(m[0]>=x0&&m[0]<=x1&&m[1]>=z0&&m[1]<=z1&&pip(B.P,n,m[0],m[1])){B.lm=m[2];B.nm=m[3]||'';break}
     for(let a=Math.floor(x0/BGC);a<=Math.floor(x1/BGC);a++)for(let c=Math.floor(z0/BGC);c<=Math.floor(z1/BGC);c++){const key=rgk(a,c);let L=BG.get(key);if(!L)BG.set(key,L=[]);L.push(k)}}}
 function bldDist(x,z,R){let bd=R;const a0=Math.floor((x-R)/BGC),a1=Math.floor((x+R)/BGC),b0=Math.floor((z-R)/BGC),b1=Math.floor((z+R)/BGC);
   for(let a=a0;a<=a1;a++)for(let b=b0;b<=b1;b++){const L=BG.get(rgk(a,b));if(!L)continue;for(const k of L){const B=BLD[k];if(x<B.x0-bd||x>B.x1+bd||z<B.z0-bd||z>B.z1+bd)continue;const P=B.P,n=B.n;for(let i=0,j=n-1;i<n;j=i++){const xi=P[2*i],zi=P[2*i+1],dx=P[2*j]-xi,dz=P[2*j+1]-zi,t=clamp(((x-xi)*dx+(z-zi)*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(x-xi-t*dx,z-zi-t*dz);if(d<bd)bd=d}}}return bd}
@@ -1238,6 +1238,8 @@ const GH={};function geoH(t){if(GH[t])return GH[t];const g=tgeo(t,TCOL[t]);let m
 function pickTree(x,z,h,cs,r){const sp=spcAt(x,z);
   if(sp){let t=SPT[sp];/* eraldise sees ka segapuid */const q=r();if(sp===1&&q>.82)t=q>.93?'spruce':'birch';else if(sp===2&&q>.8)t=q>.92?'pine':'birch';else if(sp===3&&q>.75)t=q>.9?'spruce':'pine';else if(sp>=4&&sp<=6&&q>.7)t=q>.85?'birch':'spruce';if(h<3.5&&t!=='juniper')t=q<.5?'juniper':'bush';return t}
   const q=r();
+  /* üksikpuud väljaspool metsa: okas- või lehtpuu Maa- ja Ruumiameti üksikpuude andmestiku järgi (osakaal 100 m ruudus) */
+  {const ok=cs!==2&&cs!==3&&h>=4?ipOkas(x,z):0;if(ok)return r()*100<ok-1?(q<.6?'pine':'spruce'):(q<.45?'birch':'broad')}
   if(cs===2){if(h<4)return q<.45?'juniper':q<.75?'bush':'birch';return h>14?(q<.5?'pine':q<.75?'spruce':'birch'):(q<.35?'pine':q<.55?'birch':q<.7?'spruce':q<.85?'broad':'juniper')}
   if(cs===3)return h<4?(q<.6?'juniper':'bush'):(q<.4?'birch':q<.7?'pine':'broad');
   if(cs===6||cs===9||cs===10||cs===8)return h<4?'bush':(q<.55?'broad':q<.85?'birch':'spruce');
@@ -1263,7 +1265,7 @@ function areaGeo(list){const pos=[],uv=[];
 function obb(P,n){let best=null;for(let i=0;i<n;i++){const j=(i+1)%n,dx=P[2*j]-P[2*i],dz=P[2*j+1]-P[2*i+1],l=Math.hypot(dx,dz);if(l<.5)continue;const ux=dx/l,uz=dz/l;let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;
     for(let k=0;k<n;k++){const a=P[2*k]*ux+P[2*k+1]*uz,b=-P[2*k]*uz+P[2*k+1]*ux;a0=Math.min(a0,a);a1=Math.max(a1,a);b0=Math.min(b0,b);b1=Math.max(b1,b)}const ar=(a1-a0)*(b1-b0);if(!best||ar<best.ar)best={ar,ux,uz,a0,a1,b0,b1}}return best}
 /* seinatekstuur, 8 riba ülalt alla: 0 aken, 1 uks, 2 sile krohv, 3 paekivimüür kaaraknaga, 4 profiilplekk, 5 profiilplekk lintaknaga, 6 poe vitriin, 7 tõstuks; u kordub piki seina */
-const wallTex=ctex(256,2048,(g,w,h)=>{const r=rng(77),B=256;
+const wallTex=ctex(256,4096,(g,w,h)=>{const r=rng(77),B=256;
   for(let b=0;b<4;b++){const y=b*B;g.fillStyle=b===3?'#d6d2c6':'#f4f2ec';g.fillRect(0,y,w,B);
     if(b<3)for(let i=0;i<700;i++){const v=222+r()*30|0;g.fillStyle=`rgba(${v},${v},${v-5},.35)`;g.fillRect(r()*w,y+r()*B,2+r()*4,1+r()*2)}}
   g.fillStyle='#fbfaf6';g.fillRect(76,54,104,134);g.fillStyle='#27333f';g.fillRect(85,63,86,116);g.fillStyle='#45596d';g.fillRect(85,63,86,44);
@@ -1274,9 +1276,16 @@ const wallTex=ctex(256,2048,(g,w,h)=>{const r=rng(77),B=256;
   for(const b of[4,5,7]){const y=b*B;g.fillStyle='#eef0f1';g.fillRect(0,y,w,B);for(let x=0;x<w;x+=16){g.fillStyle='rgba(0,0,0,.11)';g.fillRect(x,y,3,B);g.fillStyle='rgba(255,255,255,.55)';g.fillRect(x+8,y,2,B)}}
   {const y=5*B;g.fillStyle='#dfe3e6';g.fillRect(0,y+70,w,96);g.fillStyle='#2c3a47';g.fillRect(0,y+76,w,84);g.fillStyle='#46596b';g.fillRect(0,y+76,w,30);g.fillStyle='#dfe3e6';for(let x=0;x<w;x+=64)g.fillRect(x,y+76,5,84)}
   {const y=6*B;g.fillStyle='#f1f1ee';g.fillRect(0,y,w,B);g.fillStyle='#d5d9dc';g.fillRect(0,y+8,w,44);g.fillStyle='#2f3f4d';g.fillRect(0,y+62,w,172);g.fillStyle='#4a6074';g.fillRect(0,y+62,w,60);g.fillStyle='#e9ebec';for(let x=0;x<w;x+=128)g.fillRect(x,y+62,8,172);g.fillRect(0,y+56,w,7);g.fillStyle='#8d9296';g.fillRect(0,y+234,w,22)}
-  {const y=7*B;g.fillStyle='#a3a9ae';g.fillRect(20,y+24,216,232);g.fillStyle='rgba(0,0,0,.16)';for(let q=y+34;q<y+256;q+=20)g.fillRect(20,q,216,3);g.strokeStyle='#5f666c';g.lineWidth=5;g.strokeRect(20,y+24,216,240)}});
+  {const y=7*B;g.fillStyle='#a3a9ae';g.fillRect(20,y+24,216,232);g.fillStyle='rgba(0,0,0,.16)';for(let q=y+34;q<y+256;q+=20)g.fillRect(20,q,216,3);g.strokeStyle='#5f666c';g.lineWidth=5;g.strokeRect(20,y+24,216,240)}
+  /* infopanga seinamaterjalid: 8–9 laudvooder, 10–11 tellis, 12–13 palk, 14–15 paekivi (paarisriba aknaga, paaritu sile) */
+  const win=y=>{g.fillStyle='#fbfaf6';g.fillRect(76,y+54,104,134);g.fillStyle='#27333f';g.fillRect(85,y+63,86,116);g.fillStyle='#45596d';g.fillRect(85,y+63,86,44);g.fillStyle='#fbfaf6';g.fillRect(125,y+63,6,116);g.fillRect(85,y+116,86,6);g.fillStyle='rgba(0,0,0,.2)';g.fillRect(72,y+188,112,6)};
+  for(const b of[8,9]){const y=b*B;g.fillStyle='#f1efe9';g.fillRect(0,y,w,B);for(let q=0;q<B;q+=16){g.fillStyle='rgba(0,0,0,.2)';g.fillRect(0,y+q+14,w,2);g.fillStyle='rgba(255,255,255,.5)';g.fillRect(0,y+q,w,2)}for(let i=0;i<260;i++){g.fillStyle='rgba(0,0,0,.05)';g.fillRect(r()*w,y+r()*B,10+r()*40,1)}}
+  for(const b of[10,11]){const y=b*B;g.fillStyle='#d3cfc5';g.fillRect(0,y,w,B);for(let j=0;j<16;j++)for(let i=-1;i<9;i++){const x=i*32+(j&1?16:0),v=232+r()*22|0;g.fillStyle=`rgb(${v},${v-2},${v-6})`;g.fillRect(x+1,y+j*16+1,30,14)}}
+  for(const b of[12,13]){const y=b*B;for(let q=0;q<B;q+=32){const gr=g.createLinearGradient(0,y+q,0,y+q+32);gr.addColorStop(0,'#b9b5ac');gr.addColorStop(.25,'#f3f0e8');gr.addColorStop(.7,'#dcd8ce');gr.addColorStop(1,'#8f8b83');g.fillStyle=gr;g.fillRect(0,y+q,w,32)}for(let i=0;i<200;i++){g.fillStyle='rgba(0,0,0,.06)';g.fillRect(r()*w,y+r()*B,14+r()*50,1)}}
+  for(const b of[14,15]){const y=b*B;g.fillStyle='#bdb9ad';g.fillRect(0,y,w,B);for(let j=0;j<8;j++){let x=-(r()*40);while(x<w){const bw=34+r()*52,v=214+r()*36|0;g.fillStyle=`rgb(${v},${v-3},${v-12})`;g.fillRect(x+1,y+j*32+1,bw-2,30);x+=bw}}}
+  for(const b of[8,10,12,14])win(b*B)});
 wallTex.wrapT=THREE.ClampToEdgeWrapping;wallTex.needsUpdate=true;MAT.bld.map=wallTex;MAT.bld.needsUpdate=true;
-const VB=[0,1,2,3,4,5,6,7].map(b=>[1-(b+1)/8+.002,1-b/8-.002]),UVB=(VB[2][0]+VB[2][1])/2;
+const VB=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15].map(b=>[1-(b+1)/16+.001,1-b/16-.001]),UVB=(VB[2][0]+VB[2][1])/2;
 let OLDC=null;const OLDW=['#efe3c0','#f3efe6','#e6c9a8','#d9e0cf','#f0d9b8','#e9e2d2','#e2b98f'].map(col);
 /* koolide värvid ja kõrgus fotode järgi (Olle 06.12.2026): Nooruse Kool – beežid seinad, helehall plekk-katus, neli korrust */
 const SCHS={'Kuressaare Nooruse Kool':{w:col('#e2cfa6'),r:col('#a9adb1'),h:14},'Muhu Põhikool':{w:col('#f3f3ef'),r:col('#8d9297'),h:7},'Kuressaare Hariduse Kool':{w:col('#f4f4f1'),r:col('#2e3034'),h:15}};/* Hariduse Kool: valged seinad, tumehall plekk-katus, neli korrust */
@@ -1294,6 +1303,8 @@ const LMC={woodG:col('#8f8b80'),hall:col('#6d6f73'),sg:col('#33271f'),sgY:col('#
    profiilplekk, lintaken räästa all, tõstuks), 3 pood/kaubandus (ETAK 10, üle 700 m² ja kuni 7,5 m kõrge: vitriin all, sile sein üleval), 0 muu. */
 const HALLC=['#c9ced3','#aeb7bf','#d8d2c2','#9fb0bd','#b9c2b0','#e3e5e6'].map(col),SHOPC=['#eceae4','#dfe3e6','#e9e2d2','#d6dadd'].map(col);
 function houseInto(Bd,bi,pos,cl,uv,WALL,ROOF){const P=Bd.P,n=Bd.n,lm=Bd.lm|0;let y0=1e9;for(let i=0;i<n;i++)y0=Math.min(y0,height(P[2*i],P[2*i+1]));y0-=.3;
+  /* tavaline hoone (mitte käsitsi tehtud maamärk): kõik võetakse infopangast – vt houseIP */
+  if(lm===0&&Bd.ip>=0&&houseIP(Bd,bi,pos,cl,uv,y0))return;
   let hh=Bd.ty===30?.6:Bd.ty===40?2.2:Bd.hm>0?Bd.hm+.3:Bd.ar>900?8:Bd.ar>250?6.5:Bd.ar>60?5:3,wc=WALL[bi%WALL.length],rc=ROOF[(bi*7)%ROOF.length];
   if(lm===1){hh=Bd.nm==='Kuressaare Siioni kirik'?6.5:Bd.ar>500?12:Bd.ar>250?9.5:7.5;wc=LMC.church;rc=LMC.roofD}else if(lm===2){hh=Bd.ar>1000?19:clamp(Bd.hm||8,6,14);wc=LMC.stone;rc=LMC.roofR}else if(lm===3){hh=Math.max(hh,8);wc=LMC.manor;rc=LMC.roofR}
   else if(lm===4){hh=Math.max(hh,7);wc=LMC.school;rc=LMC.roofD}else if(lm===5){hh=3.8;wc=LMC.stone;rc=LMC.roofR}else if(lm===10){hh=1;wc=LMC.woodG;rc=LMC.woodG}else if(lm===6){hh=Math.max(Bd.hm||0,45);wc=LMC.wtower;rc=LMC.roofD}else if(lm===7){hh=Bd.nm==='4k'||Bd.nm==='4kp'?13.6:Bd.hm>0?Bd.hm+.3:15/* '4k': Uus tn idaotsa neljakordsed paneelmajad lameda viilkatusega (Olle 06.12.2026) */}else if(lm===9){hh=5.5;wc=LMC.hall;rc=LMC.roofD}
@@ -1305,6 +1316,7 @@ function houseInto(Bd,bi,pos,cl,uv,WALL,ROOF){const P=Bd.P,n=Bd.n,lm=Bd.lm|0;let
   if(OLDC===null){const m=MARKS.b.find(m=>m[3]==='Kuressaare Raekoda');OLDC=m?[m[0],m[1]]:false}
   const old=OLDC&&(lm===0||lm===8)&&Bd.ty===10&&Bd.ar<1500&&Math.hypot(Bd.cx-OLDC[0],Bd.cz-OLDC[1])<420;if(old){wc=OLDW[bi%OLDW.length];rc=OLDR}
   const ctr=lm===8?CTRS[Bd.nm]:null;if(ctr){wc=ctr.w;rc=ctr.r;hh=ctr.h}
+  if(ctr&&!ctr.tw&&!ctr.gab&&!ctr.kd&&!ctr.fr&&!ctr.st&&Bd.ip>=0&&houseIP(Bd,bi,pos,cl,uv,y0,ctr))return;
   const kind=lm===8&&CTRS[Bd.nm]&&CTRS[Bd.nm].kd?CTRS[Bd.nm].kd:lm?0:Bd.ty===20?(Bd.ar>=250?2:1):Bd.ty===10&&Bd.ar>700&&Bd.hm>0&&Bd.hm<=9.5?3:0;if(kind===3&&Bd.hm>7.5)hh=Bd.hm*.78;/* kuni 9,5 m kõrge suur hoone on ühekordne kõrge pood/hall (Olle 06.12.2026: stardipaiga kõrval olev maja oli 1,7 korda liiga madal) */if(kind===2){wc=HALLC[bi%HALLC.length];rc=LMC.roofD}else if(kind===3){wc=SHOPC[bi%SHOPC.length];rc=LMC.roofD}
   const band=lm===1||lm===2||(ctr&&ctr.st)?3:Bd.ty>=30||hh<2.3?2:0,bay=lm===1?5.2:lm===2?6:lm===4?2.6:ctr&&ctr.st?3.8:3.1,flo=lm===1?99:lm===2?6:lm===4?3.4:2.9;
   const push=(c,...v)=>{for(let k=0;k<v.length;k+=3){pos.push(v[k],v[k+1],v[k+2]);cl.push(c.r,c.g,c.b);uv.push(.5,UVB)}};
@@ -1476,7 +1488,7 @@ function* buildChunkG(cx,cz){const k=cx*NCH+cz,G=new THREE.Group(),X0=-HH+cx*CH,
   /* hooned */
   {yield;const pos=[],cl=[],uv=[],WALL=['#efe9dc','#e8dcc0','#d9d3c6','#f2efe8','#cdbfa5','#b9b2a6','#e6d6b0','#c9a27a','#d8c9a8'].map(col),ROOF=['#4a4d52','#6b3a2c','#5a5e63','#3c3f44','#7a4a36','#8a8f94'].map(col);
     for(let bi=0,hc=0;bi<BLD.length;bi++){const Bd=BLD[bi];if(Bd.cx<X0||Bd.cx>=X0+CH||Bd.cz<Z0||Bd.cz>=Z0+CH)continue;houseInto(Bd,bi,pos,cl,uv,WALL,ROOF);if(Bd.sg&&Bd.nm)G.add(nameBoard(Bd));if(!(++hc&1))yield}
-    for(const t of TOW)if(t[0]>=X0&&t[0]<X0+CH&&t[1]>=Z0&&t[1]<Z0+CH)towerInto(t,pos,cl,uv);
+    for(const t of TOW)if(t[0]>=X0&&t[0]<X0+CH&&t[1]>=Z0&&t[1]<Z0+CH)towerInto(t,pos,cl,uv);ipKatInto(k,pos,cl,uv);
     if(pos.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(cl,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeVertexNormals();
       const m=new THREE.Mesh(g,MAT.bld);m.castShadow=m.receiveShadow=true;G.add(m)}}
   /* puud: taimkatte kõrgusmudeli (5 m) kohalikud maksimumid, liik metsaregistrist */
@@ -1561,7 +1573,7 @@ function updCam2(dt){const c=player,fx=Math.cos(c.h),fz=Math.sin(c.h),s=Math.abs
   camLook.lerp(tl,1-Math.exp(-dt*14));camera.lookAt(camLook);camera.fov=lerp(camera.fov,60+Math.min(s*.2,22),.08);camera.updateProjectionMatrix()}
 
 /* ---------- HUD ---------- */
-function setupHud(){const tl=document.querySelector('#hud .tl');tl.innerHTML='<div style="display:grid;gap:2px;min-width:230px"><span style="font-size:13px;color:var(--mut)">Saaremaa</span><b id="oRoad" style="font:800 26px/1.1 \'Saira Condensed\',Saira,sans-serif"></b><span id="oSurf" style="font-size:14px;color:var(--mut)"></span><span id="oGoal" class="num" style="font-size:18px;color:var(--acc2)"></span><span style="font-size:12px;color:var(--mut);margin-top:4px">V auto · K sihtpunkt · R teele tagasi · C kaamera · N kaart · L liiklus</span><a id="oBack" href="'+TKURL+'" style="pointer-events:auto;justify-self:start;margin-top:6px;padding:5px 12px;border-radius:9px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#fff;font-size:13px;font-weight:600;text-decoration:none">‹ Tippkurv</a></div>';{const cr=document.createElement('div');cr.textContent='Kaardiandmed: Maa- ja Ruumiamet 2026 (ETAK, kõrgusmudel, taimkatte kõrgusmudel) · Keskkonnaagentuur (metsaregister) · versioon 7.12 03:10';cr.style.cssText='position:fixed;left:50%;bottom:6px;transform:translateX(-50%);font-size:11px;color:rgba(255,255,255,.7);text-shadow:0 1px 3px #000;pointer-events:none;z-index:5;white-space:nowrap';document.body.append(cr)}
+function setupHud(){const tl=document.querySelector('#hud .tl');tl.innerHTML='<div style="display:grid;gap:2px;min-width:230px"><span style="font-size:13px;color:var(--mut)">Saaremaa</span><b id="oRoad" style="font:800 26px/1.1 \'Saira Condensed\',Saira,sans-serif"></b><span id="oSurf" style="font-size:14px;color:var(--mut)"></span><span id="oGoal" class="num" style="font-size:18px;color:var(--acc2)"></span><span style="font-size:12px;color:var(--mut);margin-top:4px">V auto · K sihtpunkt · R teele tagasi · C kaamera · N kaart · L liiklus</span><a id="oBack" href="'+TKURL+'" style="pointer-events:auto;justify-self:start;margin-top:6px;padding:5px 12px;border-radius:9px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#fff;font-size:13px;font-weight:600;text-decoration:none">‹ Tippkurv</a></div>';{const cr=document.createElement('div');cr.textContent='Kaardiandmed: Maa- ja Ruumiamet 2026 (ETAK, kõrgusmudel, taimkatte kõrgusmudel) · Keskkonnaagentuur (metsaregister) · versioon 7.13 22:25';cr.style.cssText='position:fixed;left:50%;bottom:6px;transform:translateX(-50%);font-size:11px;color:rgba(255,255,255,.7);text-shadow:0 1px 3px #000;pointer-events:none;z-index:5;white-space:nowrap';document.body.append(cr)}
   const bd=$('board');if(bd)bd.hidden=true;$('hud').hidden=false}
 let hudT=0;
 function updHud2(dt){hudT-=dt;if(hudT<=0){hudT=.2;roadAt(player.x,player.z);const R=RQ.r&&RQ.d<RQ.r.hw+6?RQ.r:null;
@@ -1698,7 +1710,34 @@ const trafW=R=>R.hw<2.6?0:R.asph?(R.rank>=5?1:R.rank>=4?.7:R.rank>=2?.3:.1):(R.r
 const trafBigOK=R=>R.asph&&R.rank>=4&&R.hw>=3&&!R.dead;
 const trafV=R=>R.asph?(R.rank>=4?23:R.rank>=2?13:11):(R.rank>=1?14:9);
 /* veoauto ja buss: lihtne kastidest kere, sama liides mis buildCar-il (userData.body/wheels/fronts/tail) */
-function buildBig(spec,paintHex){const grp=new THREE.Group(),body=new THREE.Group();grp.add(body);const bus=spec.type==='bus',wheels=[],
+/* traktor (Olle 06.12.2026: «maal võiks ka mõni traktor tee peal sõita»): kabiiniga põllutraktor, suured tagarattad, väiksemad esirattad,
+   katusel kollane vilkur; osal järel haagis (heinarullidega või tühi). Kaubamärke ei ole. Mõõdud: pikkus 4,4 m, laius 2,3 m, kõrgus 2,9 m. */
+function buildTractor(spec,paintHex){const grp=new THREE.Group(),body=new THREE.Group();grp.add(body);const wheels=[],
+  M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6,metalness:.2},o||{})),
+  P=M(col(paintHex),{metalness:.3,roughness:.5}),DK=M(0x0d0e10,{roughness:.2,metalness:.6}),GR=M(0x0b0b0c,{roughness:.95,metalness:0}),FR=M(0x2b2d31,{roughness:.7}),RM=M(col(spec.rim||'#d9c64a'),{roughness:.5}),
+  GL=M(0x1a2630,{roughness:.08,metalness:.5,transparent:true,opacity:.55}),OR=M(0x2a1a00,{emissive:0xffa21a,emissiveIntensity:1.8}),tail=M(0x5a0a0a,{emissive:0xff1a1a,emissiveIntensity:1.1}),HL=M(0xffffff,{emissive:0xfff2cc,emissiveIntensity:1.2}),HAY=M(col('#b9a25a'),{roughness:1}),WD=M(col('#6b5a45'),{roughness:.95}),
+  bx=(m,l,h,w,x,y,z=0,rz=0)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(l,h,w),m);o.position.set(x,y,z);o.rotation.z=rz;o.castShadow=true;body.add(o);return o},
+  wh=(x,z,r,w)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,w,22).rotateX(Math.PI/2),GR);o.position.set(x,r,z);o.userData.dir=1;o.castShadow=true;
+    const hub=new THREE.Mesh(new THREE.CylinderGeometry(r*.5,r*.5,w+.04,14).rotateX(Math.PI/2),RM);o.add(hub);for(let k=0;k<10;k++){const lug=new THREE.Mesh(new THREE.BoxGeometry(.09,.07,w+.02),GR);const a=k/10*6.2832;lug.position.set(Math.cos(a)*(r+.02),Math.sin(a)*(r+.02),0);lug.rotation.z=a+1.5708;o.add(lug)}grp.add(o);wheels.push(o)};
+  const x0=spec.trailer?2.4:0;                                                     /* haagisega: traktor on ees, kogu rong on keskel */
+  bx(FR,3.3,.38,.55,x0+.15,.95);                                                   /* raam */
+  bx(P,1.75,.72,.86,x0+1.05,1.52);bx(P,1.6,.12,.9,x0+1.05,1.93);bx(FR,.1,.6,.7,x0+1.95,1.5);   /* mootorikate, iluvõre */
+  bx(FR,.5,.5,.9,x0+2.15,.72);                                                     /* esiraskused */
+  {const e=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,1.1,8),FR);e.position.set(x0+.42,2.45,.36);e.castShadow=true;body.add(e)}   /* summuti */
+  bx(P,1.5,.5,1.5,x0-.75,1.35);                                                    /* kabiini alus */
+  bx(GL,1.38,1.05,1.42,x0-.75,2.12);                                               /* klaasid */
+  for(const[px,pz]of[[-.08,.71],[-.08,-.71],[-1.42,.71],[-1.42,-.71]])bx(FR,.08,1.08,.08,x0+px,2.12,pz);   /* postid */
+  bx(P,1.62,.12,1.6,x0-.75,2.7);bx(OR,.14,.12,.14,x0-.5,2.82,.5);                  /* katus, vilkur */
+  for(const z of[-1,1]){bx(P,1.5,.1,.56,x0-.95,1.92,z*.95);bx(P,.1,.5,.56,x0-1.68,1.68,z*.95)}   /* tagarataste poritiivad */
+  bx(FR,.5,.14,1.2,x0-1.75,.75);                                                   /* haakeseade */
+  for(const z of[-.3,.3])bx(HL,.05,.14,.2,x0+2.0,1.62,z);for(const z of[-.8,.8])bx(tail,.05,.14,.2,x0-1.71,1.5,z);
+  for(const z of[-.92,.92])wh(x0-.95,z,.86,.5);for(const z of[-.82,.82])wh(x0+1.35,z,.56,.36);
+  if(spec.trailer){const tx=-2.6;bx(FR,4.6,.16,2.2,tx,1.02);bx(FR,1.4,.1,.1,tx+3,.85);                           /* platvorm, tiisel */
+    for(const z of[-1.08,1.08])bx(WD,4.6,.5,.06,tx,1.34,z);bx(WD,.06,.5,2.2,tx+2.28,1.34);bx(WD,.06,.5,2.2,tx-2.28,1.34);for(const z of[-.7,.7])bx(tail,.05,.12,.2,tx-2.31,1.2,z);
+    if(spec.trailer===2)for(const[hx,hy,hz]of[[1.1,1.72,.55],[1.1,1.72,-.55],[-.2,1.72,.55],[-.2,1.72,-.55],[-1.5,1.72,.55],[-1.5,1.72,-.55],[.45,2.62,0],[-.85,2.62,0]]){const b=new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,1.05,14).rotateX(Math.PI/2),HAY);b.position.set(tx+hx,hy,hz);b.castShadow=true;body.add(b)}
+    for(const x of[tx-.9,tx+.1])for(const z of[-1,1])wh(x,z,.46,.3)}
+  grp.userData={body,wheels,fronts:[],tail,open:false,eye:new THREE.Vector3(x0,2.3,0),hood:new THREE.Vector3(x0,2.3,0)};return grp}
+function buildBig(spec,paintHex){if(spec.type==='tractor')return buildTractor(spec,paintHex);const grp=new THREE.Group(),body=new THREE.Group();grp.add(body);const bus=spec.type==='bus',wheels=[],
   M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.55,metalness:.25},o||{})),
   P=M(col(paintHex),{metalness:.35,roughness:.42}),DK=M(0x0d0e10,{roughness:.25,metalness:.6}),GR=M(0x26282c,{roughness:.85,metalness:.1}),LG=M(0xb9bec4,{roughness:.4,metalness:.7}),
   WH=M(0xf1f2f3),BX=M(col(spec.box||'#e6e7e9'),{roughness:.7}),OR=M(0x2a1a00,{emissive:0xffa21a,emissiveIntensity:1.6}),
@@ -1753,7 +1792,8 @@ function trafPlace(t,dt){const R=t.R,X=R.X,Z=R.Z,D=R.D;let i=t.i;while(i<R.n-2&&
     hx=X[i]+dx*f-tz*off,hz=Z[i]+dz*f+tx*off,th=Math.atan2(tz,tx);
   if(dt<0){c.x=hx;c.z=hz;c.h=th;c.y=0}else{const k=Math.min(1,dt*7);c.x+=(hx-c.x)*k;c.z+=(hz-c.z)*k;c.h+=wrapA(th-c.h)*Math.min(1,dt*(t.kind?3.5:5))}
   c.v=t.v;c.steer=0;placeCar(c)}
-function trafMake(kind,k){let sp;if(kind===1)sp={name:'Veoauto',type:'truck',box:['#e6e7e9','#d9d2c0','#3b5a7a','#c7ccd1'][k%4]};else if(kind===2)sp={name:'Buss',type:'bus'};
+function trafMake(kind,k){let sp;if(kind===3){const tr=k%3;sp={name:'Traktor',type:'tractor',trailer:tr,rim:['#d9c64a','#e6e7e9','#c9ccd1'][k%3]};return{c:new Car(sp,['#2f6b34','#b3261c','#1f4f8f','#2f6b34'][k%4],'',false),on:false,hit:0,kind,hl:tr?5.3:2.3,hwd:1.2}}
+  if(kind===1)sp={name:'Veoauto',type:'truck',box:['#e6e7e9','#d9d2c0','#3b5a7a','#c7ccd1'][k%4]};else if(kind===2)sp={name:'Buss',type:'bus'};
   else sp={name:'Sõiduauto',type:k%2?'hatch2':'hatch',top:170,acc:9,grip:1,rim:'#c9ccd1',cal:'#33363a'};/* tavaline luukpära – liikluses ralliautosid ei ole */
   const paint=kind===2?['#1f5fa8','#e9eaec','#c8102e','#2f7d4a'][k%4]:TPAINT[(k*3+kind)%TPAINT.length];
   return{c:new Car(sp,paint,'',false),on:false,hit:0,kind,hl:kind===2?5.7:kind===1?4.4:2.2,hwd:kind?1.25:.95}}
@@ -1769,7 +1809,7 @@ function trafRoute(back){roadAt(player.x,player.z);let R=RQ.r;if(!R||R.n<3||R.hw
       const q2=qe===0?Math.min(2,Q.n-1):Math.max(Q.n-3,0),dx=Q.X[q2]-Q.X[qe],dz=Q.Z[q2]-Q.Z[qe],sc=(dx*hx+dz*hz)/((Math.hypot(dx,dz)||1)*hl)*2+trafW(Q)*1.5;if(sc>bs){bs=sc;B=Q;be=qe}}}
     if(!B)return null;R=B;dir=be===0?1:-1;s=be===0?0:R.D[R.n-1]}return null}
 function trafPut(R,i,dir,fk,gap){const x=R.X[i],z=R.Z[i];if(ss&&ssDist(ss.s,x,z)<14)return false;for(const o of TRAF)if(o.on&&Math.hypot(o.c.x-x,o.c.z-z)<gap)return false;
-  const u=Math.random();let kind=fk!==undefined?fk:u<.64?0:u<.94?1:2;if(kind&&!trafBigOK(R)){if(fk!==undefined)return false;kind=0}
+  const u=Math.random();let kind=fk!==undefined?fk:u<.64?0:u<.94?1:2;if(kind&&kind!==3&&!trafBigOK(R)){if(fk!==undefined)return false;kind=0}
   let t=TRAF.find(o=>!o.on&&o.kind===kind);if(!t){if(TRAF.length>=TRMAX()){const j=TRAF.findIndex(o=>!o.on);if(j<0)return false;TRAF[j].c.dispose();TRAF[j]=t=trafMake(kind,j)}else{t=trafMake(kind,TRAF.length);TRAF.push(t)}}
   t.R=R;t.i=i;t.s=R.D[i];t.dir=trafOW(R)||R.dx||dir;t.stuck=0;t.v=trafV(R)*.8;t.wait=0;t.on=true;t.c.mesh.visible=true;trafPlace(t,-1);return true}
 function trafSpawn(fk){const px=player.x,pz=player.z,hx=Math.cos(player.h),hz=Math.sin(player.h),lv=[1,1,2.2,4][trafL];if(TRAF.length>=TRMAX()&&!TRAF.some(o=>!o.on))return false;
@@ -1778,15 +1818,20 @@ function trafSpawn(fk){const px=player.x,pz=player.z,hx=Math.cos(player.h),hz=Ma
   for(let a=0;a<40;a++){const R=ROADS[(Math.random()*ROADS.length)|0];if(!R||R.n<6)continue;if(fk===undefined&&Math.random()>trafW(R)*lv)continue;
     const i=1+((Math.random()*(R.n-3))|0),x=R.X[i],z=R.Z[i],d=Math.hypot(x-px,z-pz);if(d<150||d>900||trafVis(x,z,.05,480))continue;if(d>320&&(x-px)*hx+(z-pz)*hz<0)continue;if(R.dead&&(fk||Math.random()<.5||(trafOW(R)&&trafOW(R)!==R.dx)))continue;
     if(trafPut(R,i,Math.random()<.5?1:-1,fk,[45,45,30,22][trafL]))return true}return false}
+/* traktorid: kruusa- ja kõrvalteedel, mille ääres on põld (maakate «põld» tee kõrval kuni 40 m), kiirus 27–34 km/h; korraga kuni kaks */
+function trafField(R,i){const j=Math.min(i+1,R.n-1),dx=R.X[j]-R.X[i-1],dz=R.Z[j]-R.Z[i-1],l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l;for(const d of[18,40,-18,-40])if(clsAt(R.X[i]+nx*d,R.Z[i]+nz*d)===7)return true;return false}
+function trafSpawnTr(){let c=0;for(const o of TRAF)if(o.on&&o.kind===3)c++;if(c>=(trafL>=2?3:2))return;const px=player.x,pz=player.z,hx=Math.cos(player.h),hz=Math.sin(player.h);
+  for(let a=0;a<30;a++){const R=ROADS[(Math.random()*ROADS.length)|0];if(!R||R.n<8||R.hw<2.4||(R.asph&&R.rank>=4)||R.dead)continue;const i=2+((Math.random()*(R.n-5))|0),x=R.X[i],z=R.Z[i],d=Math.hypot(x-px,z-pz);
+    if(d<220||d>800||trafVis(x,z,.05,480)||(x-px)*hx+(z-pz)*hz<-.3*d)continue;const cs=clsAt(x,z);if(cs===6||cs===8||cs===9||!trafField(R,i))continue;if(trafPut(R,i,Math.random()<.5?1:-1,3,120))return}}
 function trafNext(t){const R=t.R,e=t.dir>0?R.n-1:0,x=R.X[e],z=R.Z[e],a=Math.floor(x/6),b=Math.floor(z/6),C=[];
-  for(let u=a-1;u<=a+1;u++)for(let v=b-1;v<=b+1;v++){const L=TNODE.get(u*100003+v);if(L)for(let k=0;k<L.length;k+=2){const Q=ROADS[L[k]],qe=L[k+1];if(Q===R||Q.n<3||(t.kind?!(Q.asph&&Q.hw>=3&&!Q.dead):Q.hw<2.4))continue;if(Q.dead&&Q.dx!==(qe===0?1:-1))continue;
+  for(let u=a-1;u<=a+1;u++)for(let v=b-1;v<=b+1;v++){const L=TNODE.get(u*100003+v);if(L)for(let k=0;k<L.length;k+=2){const Q=ROADS[L[k]],qe=L[k+1];if(Q===R||Q.n<3||(t.kind&&t.kind!==3?!(Q.asph&&Q.hw>=3&&!Q.dead):Q.hw<2.4))continue;if(Q.dead&&Q.dx!==(qe===0?1:-1))continue;
     if(Math.hypot(Q.X[qe]-x,Q.Z[qe]-z)>6)continue;{const ow=trafOW(Q);if(ow&&ow!==(qe===0?1:-1))continue}const j=qe===0?Math.min(3,Q.n-1):Math.max(Q.n-4,0);if(ss&&ssDist(ss.s,Q.X[j],Q.Z[j])<10)continue;C.push(Q,qe,j)}}
   if(!C.length)return false;let best=0,bs=-1e9;const hx=Math.cos(t.c.h),hz=Math.sin(t.c.h);
   for(let k=0;k<C.length;k+=3){const Q=C[k],qe=C[k+1],j=C[k+2],dx=Q.X[j]-Q.X[qe],dz=Q.Z[j]-Q.Z[qe],l=Math.hypot(dx,dz)||1,sc=(dx*hx+dz*hz)/l*1.2+trafW(Q)*2.5+Math.random()*1.2;if(sc>bs){bs=sc;best=k}}
   const Q=C[best],qe=C[best+1];t.R=Q;t.dir=qe===0?1:-1;t.i=qe===0?0:Q.n-2;t.s=qe===0?.01:Q.D[Q.n-1]-.01;return true}
-function trafTick(dt){trafBtn();if(!trafOn)return;trafNodes();trafDead();trafT-=dt;if(trafT<=0){trafT=[.3,.3,.12,.06][trafL];trafSpawn()}const px=player.x,pz=player.z;
+function trafTick(dt){trafBtn();if(!trafOn)return;trafNodes();trafDead();trafT-=dt;if(trafT<=0){trafT=[.3,.3,.12,.06][trafL];trafSpawn();if(Math.random()<.18)trafSpawnTr()}const px=player.x,pz=player.z;
   for(const t of TRAF){if(!t.on)continue;const c=t.c,R=t.R,d=Math.hypot(c.x-px,c.z-pz);const vz=trafVis(c.x,c.z);if(d>1050||(d>360&&(c.x-px)*Math.cos(player.h)+(c.z-pz)*Math.sin(player.h)<-.2*d)||(ss&&!vz&&ssDist(ss.s,c.x,c.z)<9)||(t.stuck&&!vz)){trafOff(t);continue}if(t.stuck){t.v=0;c.v=0;continue}
-    let vt=trafV(R);if(t.kind)vt=Math.min(vt*.9,21);const cs=clsAt(c.x,c.z);if(cs===6||cs===8||cs===9)vt=Math.min(vt,t.kind?11:12.5);
+    let vt=trafV(R);if(t.kind===3)vt=Math.min(vt,t.c.spec.trailer?7.5:9.5);else if(t.kind)vt=Math.min(vt*.9,21);const cs=clsAt(c.x,c.z);if(cs===6||cs===8||cs===9)vt=Math.min(vt,t.kind?11:12.5);
     {const i=t.i,j=clamp(i+t.dir*7,0,R.n-2),da=Math.abs(wrapA(Math.atan2(R.Z[j+1]-R.Z[j],R.X[j+1]-R.X[j])-Math.atan2(R.Z[i+1]-R.Z[i],R.X[i+1]-R.X[i])));if(da>.25)vt=Math.min(vt,lerp(15,6,clamp((da-.25)/.9,0,1))*(t.kind?.8:1))}
     const rem=t.dir>0?R.D[R.n-1]-t.s:t.s;if(rem<30)vt=Math.min(vt,(t.kind?5:7)+rem*.3);
     const fx=Math.cos(c.h),fz=Math.sin(c.h);let gap=1e9,gv=0;const see=(ox,oz,ov,ol)=>{const rx=ox-c.x,rz=oz-c.z,al=rx*fx+rz*fz,la=-rx*fz+rz*fx,g=al-t.hl-ol;if(al>t.hl*.5&&g<gap&&Math.abs(la)<1.2+t.hwd){gap=g;gv=ov}};
@@ -2032,6 +2077,171 @@ function tunInto(k,G){for(const T of TUNS){const R=T.R,m=(T.a+T.b)>>1;if(Math.fl
     for(const q of[T.a,T.b])for(const s of[-1,1])qd(S[0],at(q,s*w1,-1),at(q,s*w2,-1),at(q,s*w2,H+.3),at(q,s*w1,H+.3));
     S.forEach((p,i)=>{if(!p.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.computeVertexNormals();G.add(new THREE.Mesh(g,TUNM[i]))})}}
 
+/* ---------- infopank (Olle 06.12.2026: «korja infot üle kogu Saaremaa … et selliseid vigu rohkem ei tuleks» → «lisa kogu info mängu») ----------
+   Fail tykid/hooned.js (SAARE_HOONED): iga ETAK-i hoone kohta mõõdetud andmed – Maa- ja Ruumiameti 3D mudel (räästa ja harja kõrgus, katuse tüüp,
+   harja suund), ehitisregister (korruste arv, katusekate, välisviimistlus, otstarve) ja ortofoto (katuse värv). Hoone seotakse andmetega asukoha
+   järgi (andmepunkt on hoone põhiplaani sees). Baidid hoone kohta (IPW = 15): 0 katus (1 viil, 2 kelp, 3 ühepoolne, 4 lame, 5 mitmeosaline,
+   6 osaliselt lame, 7 puudub), 1 räästas (0,2 m), 2 hari (0,2 m), 3 harja suund kompassil 0..179 (255 = pole), 4 ühepoolse katuse langussuund / 2
+   (255 = pole), 5 täiskorrused (+128 = katusekorrus), 6–8 katuse värv, 9 seinamaterjal, 10–12 seina värv, 13 katusekate, 14 otstarve.
+   Käsitsi tehtud maamärgid (koolid, kirikud, raekoda jt, Bd.lm > 0) jäävad nii, nagu Olle fotode järgi tehtud. */
+let IPRAW=null,IPD=null,IPN=0,IPX=null,IPZ=null,IPW=15,IPOK=null,IPOM=[900,1010];const IPG=new Map(),IPK=new Map();window.SAARE_HOONED=o=>{IPRAW=o};
+async function ipInit(){if(!IPRAW)return;const o=IPRAW;IPRAW=null;const X=new Int32Array((await unz(o.x)).buffer),Z=new Int32Array((await unz(o.z)).buffer),D=await unz(o.d);IPOK=await unz(o.okas);IPOM=o.om||IPOM;IPW=o.w;IPN=o.n;
+  for(let i=0;i<IPN;i++){const k=rgk(Math.floor((X[i]/10-HH)/BGC),Math.floor((Z[i]/10-HH)/BGC));let L=IPG.get(k);if(!L)IPG.set(k,L=[]);L.push(i)}
+  /* katusealused: [x, z, kõrgus, laius ida-lääs, laius põhi-lõuna] detsimeetrites, tükkide kaupa */
+  const K=o.kat||[];for(let q=0;q+4<K.length;q+=5){const x=K[q]/10-HH,z=K[q+1]/10-HH,k=Math.floor((x+HH)/CH)*NCH+Math.floor((z+HH)/CH);let L=IPK.get(k);if(!L)IPK.set(k,L=[]);L.push(x,z,K[q+2]/10,K[q+3]/10,K[q+4]/10)}
+  IPX=X;IPZ=Z;IPD=D}
+function ipFind(B){if(!IPD)return -1;for(let a=Math.floor(B.x0/BGC);a<=Math.floor(B.x1/BGC);a++)for(let c=Math.floor(B.z0/BGC);c<=Math.floor(B.z1/BGC);c++){const L=IPG.get(rgk(a,c));if(!L)continue;
+  for(const i of L){const x=IPX[i]/10-HH,z=IPZ[i]/10-HH;if(x>=B.x0&&x<=B.x1&&z>=B.z0&&z<=B.z1&&pip(B.P,B.n,x,z))return i}}return -1}
+/* üksikpuude okaspuu-osakaal 100 m ruudus (0 = andmeid pole, muidu % + 1) */
+function ipOkas(x,z){if(!IPOK)return 0;const j=Math.floor((x+HH)/100),i=Math.floor((z+HH)/100);if(i<0||j<0||i>=IPOM[0]||j>=IPOM[1])return 0;return IPOK[i*IPOM[1]+j]}
+/* seinamaterjal -> tekstuuririba aknaga; sile riba on järgmine (krohvil 2, plekil 4) */
+const IPB=[0,8,8,12,0,10,14,0,0,0,0,0],IPP=b=>b===0?2:b===4?4:b+1,IPCC=new THREE.Color(),IPCR=new THREE.Color(),IPCW=col('#ffffff'),IPPO=col('#8d9092'),IPKR=col('#7d8084');
+function ipClip(C,f){const R=[],m=C.length;for(let i=0;i<m;i++){const A=C[i],B=C[(i+1)%m],d1=f(A),d2=f(B);if(d1>=0)R.push(A);if((d1>0&&d2<0)||(d1<0&&d2>0)){const t=d1/(d1-d2);R.push([A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t])}}return R}
+/* ov: käsitsi määratud värvidega nimeline maja (raekoda, vallavalitsus jt) – värvid Olle fotode järgi, kõrgused ja katuse kuju andmetest */
+function houseIP(Bd,bi,pos,cl,uv,y0,ov){const o=Bd.ip*IPW,D=IPD,kt=D[o];if(!kt||kt===7||Bd.ty>=30)return false;
+  const P=Bd.P,n=Bd.n,T=D[o+2]*.2;if(T<1.7)return false;let E=clamp(D[o+1]*.2,Math.min(T,2.1),T);if(kt===4&&T-E<1.2)E=Math.max(E,T-.5);
+  const wc=ov?ov.w:IPCC.setRGB(D[o+10]/255,D[o+11]/255,D[o+12]/255).convertSRGBToLinear(),rc=ov?ov.r:IPCR.setRGB(D[o+6]/255,D[o+7]/255,D[o+8]/255).convertSRGBToLinear(),wm=ov?4:D[o+9],ot=ov?4:D[o+14];
+  let nf=D[o+5]&31;const attic=D[o+5]>>7;if(nf<1||E/nf<2.2)nf=Math.max(1,Math.floor(E/2.5));
+  const hall=(ot===5||ot===6||(ot===0&&Bd.ty===20))&&Bd.ar>=250,shop=!hall&&(ot===3||(ot===0&&Bd.ty===10&&Bd.ar>700&&nf<=1&&T<=9.5)),out=!hall&&!shop&&(ot===7||(Bd.ty===20&&ot!==1&&ot!==2&&ot!==4)),
+    bw=hall||out?(wm===8?4:IPB[wm]||0):IPB[wm]||0,bp=wm===8&&(hall||out)?4:IPP(IPB[wm]||0),bay=3.1,Y=y0,Y1=y0+E;
+  const tri3=(c,a,b,d)=>{pos.push(a[0],a[1],a[2],b[0],b[1],b[2],d[0],d[1],d[2]);for(let k=0;k<3;k++){cl.push(c.r,c.g,c.b);uv.push(.5,UVB)}};
+  const quad=(ax,az,bx,bz,ya,yb,c,b,u0,u1)=>{const v0=VB[b][0],v1=VB[b][1];pos.push(ax,ya,az,bx,ya,bz,bx,yb,bz,ax,ya,az,bx,yb,bz,ax,yb,az);for(let k=0;k<6;k++)cl.push(c.r,c.g,c.b);uv.push(u0,v0,u1,v0,u1,v1,u0,v0,u1,v1,u0,v1)};
+  const plain=(ax,az,bx,bz,ya,yb,L,b)=>{const m=Math.max(1,Math.round((yb-ya)/2.9)),u=Math.max(.3,L/3);for(let f=0;f<m;f++)quad(ax,az,bx,bz,ya+(yb-ya)*f/m,ya+(yb-ya)*(f+1)/m,wc,b,0,u)};
+  let LW=null,LL=0;
+  for(let i=0;i<n;i++){const j=(i+1)%n,ax=P[2*i],az=P[2*i+1],bx=P[2*j],bz=P[2*j+1],L=Math.hypot(bx-ax,bz-az);if(L<.05)continue;if(L>LL){LL=L;LW=[ax,az,bx,bz]}
+    if(hall&&wm===8&&E>4.6&&L>8){plain(ax,az,bx,bz,Y,Y1-2.3,L,4);quad(ax,az,bx,bz,Y1-2.3,Y1,wc,5,0,Math.max(.5,L/4))}
+    else if(shop&&L>=6&&E>3){const hs=Math.min(3.6,E);quad(ax,az,bx,bz,Y,Y+hs,wc,6,0,Math.max(1,Math.round(L/6)));if(E>hs+.05)plain(ax,az,bx,bz,Y+hs,Y1,L,bp)}
+    else if(hall||out||shop||L<1.7||E<2.2)plain(ax,az,bx,bz,Y,Y1,L,bp)
+    else{const nb=Math.max(1,Math.round(L/bay));for(let f=0;f<nf;f++)quad(ax,az,bx,bz,Y+E*f/nf,Y+E*(f+1)/nf,wc,bw,0,nb)}}
+  /* uks pikimal seinal (poel on vitriin) */
+  if(LW&&!shop&&LL>=2.4&&E>=2.3&&!(hall&&LL<6)){const[ax,az,bx,bz]=LW,nb=Math.max(1,Math.round(LL/bay)),dw=hall?4:1.1,dh=hall?Math.min(4.2,Math.max(2.4,E-.6)):Math.min(2.1,E-.3),t=nb%2?(nb>1?.5+.5/nb:.2):.5,ux=(bx-ax)/LL,uz=(bz-az)/LL;
+    let nx=uz,nz=-ux;const mx=ax+(bx-ax)*t,mz=az+(bz-az)*t;if((mx-Bd.cx)*nx+(mz-Bd.cz)*nz<0){nx=-nx;nz=-nz}const px=mx+nx*.07,pz=mz+nz*.07;if(ov&&ov.nb!==0)Bd.sg=[mx+nx*.16,Y+Math.min(E-.8,5.4),mz+nz*.16,nx,nz,LL];quad(px-ux*dw/2,pz-uz*dw/2,px+ux*dw/2,pz+uz*dw/2,Y+.25,Y+.25+dh,IPCW,hall?7:1,0,1)}
+  /* katus: tasapindade miinimum hoone teljestikus (a piki harja, b risti) – viil kaks, kelp neli, ühepoolne üks tasapind, osaliselt lame = kelp lameda keskosaga */
+  const O=obb(P,n);let ux=1,uz=0;if(O){ux=O.ux;uz=O.uz;if(O.a1-O.a0<O.b1-O.b0){ux=-O.uz;uz=O.ux}
+    let hs=D[o+3];if(kt===3&&D[o+4]!==255)hs=(D[o+4]*2+90)%180;if(hs!==255){const th=hs*Math.PI/180,dx=Math.sin(th),dz=-Math.cos(th);if(Math.abs(dx*ux+dz*uz)<Math.abs(-dx*uz+dz*ux)){const t=ux;ux=-uz;uz=t}}}
+  let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9,sa=0;for(let i=0;i<n;i++){const x=P[2*i],z=P[2*i+1],a=x*ux+z*uz,b=-x*uz+z*ux,j=(i+1)%n;a0=Math.min(a0,a);a1=Math.max(a1,a);b0=Math.min(b0,b);b1=Math.max(b1,b);sa+=x*P[2*j+1]-P[2*j]*z}
+  const w=Math.max(.3,(b1-b0)/2),la=a1-a0,PL=[];let rise=T-E;
+  if(kt!==4&&rise>=.35){
+    if(kt===1||kt===5){rise=Math.min(rise,w*1.5);const s=rise/w;PL.push([0,s,-s*b0],[0,-s,s*b1])}
+    else if(kt===3){rise=Math.min(rise,w*2.4);const s=rise/(2*w);let up=1;if(D[o+4]!==255){const th=D[o+4]*2*Math.PI/180;if(-Math.sin(th)*uz-Math.cos(th)*ux>0)up=-1}PL.push(up>0?[0,s,-s*b0]:[0,-s,s*b1])}
+    else{const rm=Math.min(w,la/2),r=kt===2?rm:clamp(rise/.84,.8,rm);rise=Math.min(rise,r*1.5);const s=rise/r;PL.push([0,s,-s*b0],[0,-s,s*b1],[s,0,-s*a0],[-s,0,s*a1]);if(r<rm-.05)PL.push([0,0,rise])}}
+  const AB=(x,z)=>[x*ux+z*uz,-x*uz+z*ux],HK=(k,x,z)=>{const p=PL[k];return p[0]*(x*ux+z*uz)+p[1]*(-x*uz+z*ux)+p[2]},HM=(x,z)=>{let h=1e9;for(let k=0;k<PL.length;k++)h=Math.min(h,HK(k,x,z));return h};
+  if(!PL.length){const sh=[];for(let i=0;i<n;i++)sh.push(new THREE.Vector2(P[2*i],P[2*i+1]));let tri;try{tri=THREE.ShapeUtils.triangulateShape(sh,[])}catch(e){tri=[]}
+    for(const t of tri)tri3(rc,[P[2*t[0]],Y1,P[2*t[0]+1]],[P[2*t[2]],Y1,P[2*t[2]+1]],[P[2*t[1]],Y1,P[2*t[1]+1]]);Bd.gb=0;return true}
+  /* viilud ja ühepoolse katuse kõrgem sein: seina ülaserva ja katusepinna vahe täidetakse seina värviga */
+  for(let i=0;i<n;i++){const j=(i+1)%n,ax=P[2*i],az=P[2*i+1],bx=P[2*j],bz=P[2*j+1],ts=[0,1];
+    for(let p=0;p<PL.length;p++)for(let q=p+1;q<PL.length;q++){const d0=HK(p,ax,az)-HK(q,ax,az),d1=HK(p,bx,bz)-HK(q,bx,bz);if((d0>0&&d1<0)||(d0<0&&d1>0))ts.push(d0/(d0-d1))}
+    ts.sort((a,b)=>a-b);for(let k=0;k+1<ts.length;k++){const t0=ts[k],t1=ts[k+1];if(t1-t0<1e-4)continue;const x0=ax+(bx-ax)*t0,z0=az+(bz-az)*t0,x1=ax+(bx-ax)*t1,z1=az+(bz-az)*t1,h0=Math.max(0,HM(x0,z0)),h1=Math.max(0,HM(x1,z1));if(h0<.03&&h1<.03)continue;
+      tri3(wc,[x0,Y1,z0],[x1,Y1,z1],[x1,Y1+h1,z1]);if(h0>=.03)tri3(wc,[x0,Y1,z0],[x1,Y1+h1,z1],[x0,Y1+h0,z0])}}
+  /* katusekorruse aken viilu otsas */
+  if(attic&&(kt===1||kt===5)&&!hall&&!out&&rise>=1.9&&w*(1-1.6/rise)>=.6&&Bd.ar/(la*2*w)>.7){const bm=(b0+b1)/2,b=IPB[wm]||0,v0=VB[b][0],v1=VB[b][1],dv=v1-v0,vt=v1-dv*44/256,vb=v1-dv*200/256;
+    for(const[a,s]of[[a0,-1],[a1,1]]){const cx=a*ux-bm*uz+s*ux*.05,cz=a*uz+bm*ux+s*uz*.05,x0=cx+uz*.5,z0=cz-ux*.5,x1=cx-uz*.5,z1=cz+ux*.5,ya=Y1+.35,yb=Y1+1.6;
+      pos.push(x0,ya,z0,x1,ya,z1,x1,yb,z1,x0,ya,z0,x1,yb,z1,x0,yb,z0);for(let k=0;k<6;k++)cl.push(wc.r,wc.g,wc.b);uv.push(.26,vb,.74,vb,.74,vt,.26,vb,.74,vt,.26,vt)}}
+  /* katusepind üle räästa (0,4 m): põhiplaani laiendatud hulknurk lõigatakse iga tasapinna alaks */
+  const d=.4,sg=sa>0?1:-1,Po=[];for(let i=0;i<n;i++){const p=(i-1+n)%n,q=(i+1)%n,x=P[2*i],z=P[2*i+1];let e1x=x-P[2*p],e1z=z-P[2*p+1],e2x=P[2*q]-x,e2z=P[2*q+1]-z;const l1=Math.hypot(e1x,e1z)||1,l2=Math.hypot(e2x,e2z)||1;
+    const n1x=sg*e1z/l1,n1z=-sg*e1x/l1,n2x=sg*e2z/l2,n2z=-sg*e2x/l2;let mx=n1x+n2x,mz=n1z+n2z;const ml=Math.hypot(mx,mz);if(ml<1e-3){mx=n1x;mz=n1z}else{mx/=ml;mz/=ml}const k=d/Math.max(.5,mx*n1x+mz*n1z);Po.push([x+mx*k,z+mz*k])}
+  for(let k=0;k<PL.length;k++){let C=Po;for(let j=0;j<PL.length&&C.length>=3;j++)if(j!==k)C=ipClip(C,p=>HK(j,p[0],p[1])-HK(k,p[0],p[1]));if(C.length<3)continue;
+    let t2;try{t2=THREE.ShapeUtils.triangulateShape(C.map(c=>new THREE.Vector2(c[0],c[1])),[])}catch(e){t2=[]}
+    for(const t of t2){const A=C[t[0]],B=C[t[2]],G=C[t[1]];tri3(rc,[A[0],Y1+HK(k,A[0],A[1]),A[1]],[B[0],Y1+HK(k,B[0],B[1]),B[1]],[G[0],Y1+HK(k,G[0],G[1]),G[1]])}}
+  Bd.gb=kt===2||kt===6?4:kt===3?5:2;return true}
+/* katusealused (Maa- ja Ruumiameti 3D andmed, 1633 tk): katus neljal postil */
+function ipKatInto(k,pos,cl,uv){const L=IPK.get(k);if(!L)return;
+  const box=(c,x0,x1,ya,yb,z0,z1)=>{const V=[[x0,ya,z0],[x1,ya,z0],[x1,ya,z1],[x0,ya,z1],[x0,yb,z0],[x1,yb,z0],[x1,yb,z1],[x0,yb,z1]];for(const f of[[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7],[4,5,6,7],[3,2,1,0]])for(const q of[f[0],f[1],f[2],f[0],f[2],f[3]]){pos.push(V[q][0],V[q][1],V[q][2]);cl.push(c.r,c.g,c.b);uv.push(.5,UVB)}};
+  for(let q=0;q<L.length;q+=5){const x=L[q],z=L[q+1],h=clamp(L[q+2],2.5,6),wx=clamp(L[q+3]*.42,1,12),wz=clamp(L[q+4]*.42,1,12);if(bldDist(x,z,1.5)<1.5)continue;const y0=height(x,z)-.1;
+    box(IPKR,x-wx,x+wx,y0+h,y0+h+.22,z-wz,z+wz);for(const[sx,sz]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const px=x+sx*(wx-.25),pz=z+sz*(wz-.25);box(IPPO,px-.07,px+.07,y0,y0+h,pz-.07,pz+.07)}}}
+
+/* ---------- metsloomad (Olle 06.12.2026: «paneks ka metsa vahele loomad», «loomad peavad olema kujutatud nagu päris ja mitte nagu koomiksis») ----------
+   Liigid ja sagedus Saaremaal (infopank, loomad_traktorid.json): metskits (väga sage), punahirv ja metssiga (sage), jänes, rebane, põder (harvem).
+   Karu ei ela Saaremaal püsivalt – ei lisata. Loomad on päris mõõtkavas (turjakõrgus: metskits 0,72 m, hirv 1,25 m, metssiga 0,82 m, põder 1,9 m,
+   rebane 0,37 m, jänes 0,24 m), looduslikes tuhmides toonides, väikeste silmadega. Asukoht: lage maa (rohumaa, põld, märgala, põõsastik) metsa
+   servas, hoonetest ja teest eemal – maakate tuleb tükkide andmetest (cls). Loom sööb või seisab valvsalt; auto lähenedes tõstab pea ja põgeneb
+   galopis metsa. Ühes kohas on üksik loom või väike kari (kitsed 1–4, hirved 2–8, sead 1–6). */
+const AMAT=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.97,metalness:0,side:THREE.DoubleSide});
+/* liigi mõõdud (m): H turjakõrgus, L kere pikkus, dep rindkere sügavus, wid laius, leg jala jämedus, nl kaela pikkus, nr kaela jämedus, hl pea pikkus,
+   hd pea kõrgus, ear kõrva pikkus; fh = esiosa on tagaosast sügavam, sl = selg langeb turjast laudja poole, mz = koonu jämedus; värvid: c selg, c2 kõhualune, lc jalad */
+const ASP={
+  kits:{H:.72,L:.92,dep:.27,wid:.2,leg:.017,nl:.34,nr:.055,hl:.2,hd:.09,ear:.12,tl:.03,fh:.08,sl:-.06,mz:.9,c:'#69422a',c2:'#8c7053',lc:'#4d3221',rump:'#c9c2b2',v:13,g0:1,g1:4,flee:55,aa:1.05,ag:-.75,ant:1},
+  hirv:{H:1.25,L:1.5,dep:.5,wid:.36,leg:.03,nl:.6,nr:.1,hl:.36,hd:.15,ear:.16,tl:.09,fh:.1,sl:.04,mz:1,c:'#5e3c27',c2:'#7f6548',lc:'#422c1e',rump:'#a08a6b',v:14,g0:2,g1:8,flee:75,aa:.95,ag:-.85,ant:2},
+  siga:{H:.82,L:1.25,dep:.52,wid:.38,leg:.034,nl:.22,nr:.17,hl:.44,hd:.21,ear:.09,tl:.2,fh:.42,sl:.3,mz:1.25,c:'#2a2521',c2:'#373029',lc:'#1b1816',v:10,g0:1,g1:6,flee:50,aa:.1,ag:-.4,ant:0},
+  poder:{H:1.9,L:1.9,dep:.72,wid:.52,leg:.045,nl:.55,nr:.17,hl:.66,hd:.22,ear:.22,tl:.05,fh:.3,sl:.22,mz:1.6,c:'#2d221b',c2:'#392c23',lc:'#8b8376',v:9,g0:1,g1:2,flee:65,aa:.45,ag:-.95,ant:3},
+  rebane:{H:.37,L:.62,dep:.15,wid:.12,leg:.012,nl:.15,nr:.045,hl:.15,hd:.08,ear:.075,tl:.4,fh:.05,sl:0,mz:.6,c:'#7c411d',c2:'#bdb7ab',lc:'#1d1916',v:11,g0:1,g1:1,flee:65,aa:.6,ag:-.3,ant:0},
+  janes:{H:.24,L:.42,dep:.15,wid:.12,leg:.013,nl:.07,nr:.045,hl:.1,hd:.07,ear:.13,tl:.05,fh:-.2,sl:-.15,mz:.8,c:'#73634e',c2:'#c6beb0',lc:'#665742',v:14,g0:1,g1:1,flee:40,aa:1,ag:-.1,ant:0}};
+/* toru mööda telgjoont (x,y-tasandis): iga lõige [keskpunkt x, y, raadius telje ristsuunas, raadius külgsuunas] – sujuvad normaalid */
+function aTube(P,M){M=M||10;const n=P.length,pos=[],idx=[];for(let i=0;i<n;i++){const a=P[Math.max(i-1,0)],b=P[Math.min(i+1,n-1)];let tx=b[0]-a[0],ty=b[1]-a[1];const l=Math.hypot(tx,ty)||1;tx/=l;ty/=l;const p=P[i];
+    for(let j=0;j<M;j++){const an=j/M*6.2832,c=Math.cos(an),sn=Math.sin(an);pos.push(p[0]-ty*p[2]*c,p[1]+tx*p[2]*c,p[3]*sn)}}
+  for(let i=0;i<n-1;i++)for(let j=0;j<M;j++){const a=i*M+j,b=i*M+(j+1)%M;idx.push(a,b,b+M,a,b+M,a+M)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g}
+const AGEO={};
+function aGeo(k,male){const key=k+(male?1:0);if(AGEO[key])return AGEO[key];const s=ASP[k],C=col(s.c),C2=col(s.c2),LC=col(s.lc),DK=col('#1c1613'),RU=s.rump?col(s.rump):null,{H,L,dep,wid}=s,by=H-dep/2,
+  E=(rx,ry,rz,x,y,z)=>new THREE.SphereGeometry(1,10,8).scale(rx,ry,rz).translate(x,y,z),
+  stick=(x,y,z,dx,dy,dz,r)=>{const l=Math.hypot(dx,dy,dz),g=new THREE.CylinderGeometry(r*.6,r,l,5),q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(dx/l,dy/l,dz/l));g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x+dx/2,y+dy/2,z+dz/2),q,new THREE.Vector3(1,1,1)));return g};
+  /* kere külgvaates: sügav rindkere, kõrgemale tõmmatud kõht, ümar laudjas; selg tume, kõhualune heledam, kitsel ja hirvel hele sabapeegel */
+  const body=(x,y,z,nx,ny)=>{const c=C.clone().lerp(C2,clamp(-ny*1.2-.1,0,1)*.85);if(RU&&nx<-.3&&y>by-dep*.3)c.lerp(RU,clamp((-nx-.3)*2.2,0,1));return c},T=[],BP=[];
+  for(const[u,d,w,td]of[[-.52,.1,.1,.24],[-.485,.6,.58,.1],[-.4,.93,.95,.03],[-.22,.96,1,.04],[-.02,.9,.98,.06],[.16,.98,1,.04],[.3,1.05,.96,.01],[.4,.86,.76,0],[.48,.5,.5,.02]]){
+    const f=1+s.fh*(u*1.6+(u>.1?.2:0)),ry=dep*d*f/2,top=H-dep*(td+s.sl*Math.max(0,.3-u));BP.push([u*L,top-ry,ry,wid*w*(1+s.fh*u*.6)/2])}
+  T.push({g:aTube(BP,12),c:body});
+  if(k==='siga')T.push({g:aTube([[L*.42,H+dep*.0,.012,.02],[L*.25,H+dep*.05,.035,.03],[-L*.05,H-dep*.03,.03,.03],[-L*.3,H-dep*.16,.012,.02]],6),c:DK},{g:stick(-L*.5,H-dep*.32,0,-.04,-s.tl,0,.012),c:DK});   /* turjahari, saba */
+  else if(k==='rebane')T.push({g:aTube([[-L*.47,by+.03,.03,.03],[-L*.47-s.tl*.3,by-.01,.06,.06],[-L*.47-s.tl*.65,by-.05,.068,.068],[-L*.47-s.tl*.9,by-.08,.045,.045],[-L*.47-s.tl,by-.09,.012,.012]],8),c:(x)=>x<-L*.47-s.tl*.78?C2:C});
+  else if(k==='janes')T.push({g:E(.032,.03,.032,-L*.5,by+.03,0),c:C2});
+  else if(k!=='kits')T.push({g:E(s.tl*.6,s.tl*1.3,s.tl*.7,-L*.49,H-dep*(.34+s.sl*.9),0),c:C});
+  const torso=merge(T);
+  /* kael ja pea ühe sujuva kujuna (kaela teljestik: +x piki kaela); pea on kaela suhtes alla pööratud, nii et valvsas asendis on koon peaaegu rõhtne */
+  const N=[],hl=s.hl,hd=s.hd,nl=s.nl,nr=s.nr,mz=s.mz,tau=-(s.aa+.2),ct=Math.cos(tau),st=Math.sin(tau),HP=(x,y)=>[nl+x*ct-y*st,x*st+y*ct],MH=new THREE.Matrix4().makeRotationZ(tau).setPosition(nl,0,0),hp=g=>g.applyMatrix4(MH);
+  const NP=[[-nr*.9,-nr*.5,nr*.9,nr*.8],[0,0,nr*1.55,nr*1.15],[nl*.5,0,nr*1.1,nr*.9],[nl*.9,0,nr*.92,nr*.82]];
+  for(const[x,y,ry,rz]of[[-hl*.02,hd*.05,hd*.55,hd*.5],[hl*.2,hd*.06,hd*.56,hd*.5],[hl*.5,-hd*.06,hd*.4*mz,hd*.34*mz],[hl*.8,-hd*.13,hd*.3*mz,hd*.27*mz],[hl*.93,-hd*.16,hd*.2*mz,hd*.2*mz],[hl*.97,-hd*.17,hd*.06,hd*.06]]){const q=HP(x,y);NP.push([q[0],q[1],ry,rz])}
+  const xn=HP(hl*.86,0)[0];N.push({g:aTube(NP,10),c:(x,y,z,nx,ny)=>x>xn-.004&&k!=='rebane'&&k!=='janes'?C.clone().lerp(DK,.75):C.clone().lerp(k==='rebane'?C2:C2,k==='rebane'?clamp(-ny*1.5,0,1):clamp(-ny,0,1)*.5)});
+  N.push({g:hp(E(hd*.12*mz,hd*.1*mz,hd*.13*mz,hl*.95,-hd*.15,0)),c:DK});
+  for(const z of[-1,1]){N.push({g:hp(new THREE.SphereGeometry(1,8,6).scale(s.ear*.16,s.ear*.5,s.ear*.26).rotateX(z*.75).translate(-hl*.04,hd*.45+s.ear*.33,z*(hd*.4+s.ear*.24))),c:k==='rebane'?DK:C.clone().lerp(DK,.25)},{g:hp(E(hd*.055,hd*.055,hd*.04,hl*.26,hd*.2,z*hd*.46)),c:DK})}
+  if(k==='janes'){N.length=2;for(const z of[-1,1])N.push({g:hp(new THREE.SphereGeometry(1,8,6).scale(s.ear*.14,s.ear*.5,s.ear*.2).translate(-hl*.1,hd*.5+s.ear*.4,z*hd*.3)),c:C.clone().lerp(DK,.3)},{g:hp(E(hd*.07,hd*.07,hd*.05,hl*.3,hd*.2,z*hd*.46)),c:DK})}
+  if(k==='poder')N.push({g:hp(E(hd*.2,hd*.55,hd*.16,hl*.25,-hd*.85,0)),c:C});                                         /* lõuaalune «habe» */
+  if(k==='siga'&&male)for(const z of[-1,1])N.push({g:hp(stick(hl*.7,-hd*.3,z*hd*.3,.01,.05,z*.02,.011)),c:col('#d8d2c2')});
+  if(male&&s.ant){const AC=col(k==='poder'?'#6f6048':'#8a7757');for(const z of[-1,1]){const bx=-hl*.02,by2=hd*.5,bz=z*hd*.3;
+    if(s.ant===1){N.push({g:hp(stick(bx,by2,bz,-.03,.2,z*.03,.011)),c:AC},{g:hp(stick(bx-.015,by2+.1,bz+z*.015,.05,.07,z*.01,.008)),c:AC})}
+    else if(s.ant===2){N.push({g:hp(stick(bx,by2,bz,-.22,.5,z*.28,.022)),c:AC});for(const[t,dx,dy]of[[.12,.2,.1],[.45,.1,.22],[.75,.04,.24],[1,-.02,.2]])N.push({g:hp(stick(bx-.22*t,by2+.5*t,bz+z*.28*t,dx,dy,z*.05,.014)),c:AC})}
+    else{N.push({g:hp(stick(bx,by2,bz,0,.1,z*.3,.03)),c:AC});const p=new THREE.BoxGeometry(.46,.03,.3).rotateX(z*-.45).translate(bx-.06,by2+.17,bz+z*.42);N.push({g:hp(p),c:AC});for(const dx of[-.2,-.04,.12])N.push({g:hp(stick(bx+dx-.06,by2+.22,bz+z*.53,dx*.25,.13,z*.1,.016)),c:AC})}}}
+  const neck=merge(N);
+  /* jalad: pöördepunkt ülal (õlg/puus); esijalg sirge põlvega, tagajalal ettepoole põlv ja tahapoole kand; ülal keha värvi, all jalgade värvi, sõrg tume */
+  const leg=(len,hind)=>{const r=s.leg,P=hind?[[0,.03*len,r*4.4,r*2.6],[.05*len,-.26*len,r*3.2,r*2.1],[-.07*len,-.56*len,r*1.5,r*1.25],[-.045*len,-.78*len,r,r*.95],[-.02*len,-.93*len,r*1.05,r],[0,-.985*len,r*1.3,r*1.15],[0,-len,r*.9,r*.9]]
+      :[[0,.03*len,r*3.2,r*2.2],[0,-.25*len,r*2.3,r*1.7],[.012*len,-.5*len,r*1.35,r*1.2],[0,-.75*len,r*.95,r*.9],[0,-.93*len,r*1.05,r],[.01*len,-.985*len,r*1.3,r*1.15],[.01*len,-len,r*.9,r*.9]];
+    return merge([{g:aTube(P,8),c:(x,y)=>y<-.94*len?DK:C.clone().lerp(LC,clamp(-y/len*1.7-.25,0,1))}])};
+  const fy=H-dep*(.62+s.fh*.2),hy=H-dep*(.5+s.sl*.35);
+  return AGEO[key]={torso,neck,lf:leg(fy,0),lh:leg(hy,1),fy,hy,ny:H-dep*.3,nx:L*.4}}
+function aMake(k,male){const s=ASP[k],G=aGeo(k,male),g=new THREE.Group(),m=(geo,x,y,z)=>{const o=new THREE.Mesh(geo,AMAT);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
+  m(G.torso,0,0,0);const neck=m(G.neck,G.nx,G.ny,0),legs=[m(G.lf,s.L*.32,G.fy,s.wid*.27),m(G.lf,s.L*.32,G.fy,-s.wid*.27),m(G.lh,-s.L*.35,G.hy,s.wid*.29),m(G.lh,-s.L*.35,G.hy,-s.wid*.29)];
+  scene.add(g);return{g,neck,legs,k,s,male,x:0,z:0,h:0,st:0,t:0,ph:0,v:0,na:s.ag,sc:1,fx:1,fz:0,wt:0,wh:0,in:0}}
+const ACELL=new Map(),APOOL=[];let aScanT=0,aN=0;const AMAXN=18;
+function aHash(a,b,k){let h=Math.imul(a,374761393)+Math.imul(b,668265263)+Math.imul(k,1013904223)|0;h=Math.imul(h^(h>>>15),2246822519);h=Math.imul(h^(h>>>13),3266489917);return((h^(h>>>16))>>>0)/4294967296}
+function aFree(L){for(const A of L){A.g.visible=false;APOOL.push(A);aN--}}
+function aCell(a,b){const u=i=>aHash(a,b,i);if(u(1)>.3)return null;const x=(a+.15+u(2)*.7)*100-HH,z=(b+.15+u(3)*.7)*100-HH;if(!tileOf(x,z))return undefined;/* tükk pole veel laetud – proovitakse hiljem uuesti */const cs=clsAt(x,z);if(cs!==1&&cs!==7&&cs!==4&&cs!==3)return null;
+  if(Math.hypot(x-player.x,z-player.z)<140||aN>=AMAXN||(ss&&ssDist(ss.s,x,z)<30))return null;
+  let fx=0,fz=0,fd=0;for(const d of[45,90]){for(let q=0;q<8&&!fd;q++){const an=(q+u(4))*.7854,cx=Math.cos(an),cz=Math.sin(an);if(clsAt(x+cx*d,z+cz*d)===2){fx=cx;fz=cz;fd=d}}if(fd)break}
+  if(!fd||bldDist(x,z,70)<70)return null;roadAt(x,z);const near=RQ.r&&RQ.d<10;roadAt(player.x,player.z);if(near)return null;
+  const r=u(5);let k=r<.42?'kits':r<.62?'hirv':r<.74?'siga':r<.86?'janes':r<.94?'rebane':'poder';if(k==='poder'&&cs!==4&&cs!==3)k='kits';if(k==='siga'&&cs===7&&u(9)<.5)k='kits';
+  const s=ASP[k],n=Math.min(s.g0+Math.floor(u(6)*(s.g1-s.g0+1)),AMAXN-aN),L=[];
+  for(let i=0;i<n;i++){const male=k==='siga'?i===0:u(20+i)<(k==='hirv'?.2:.3),pi=APOOL.findIndex(A=>A.k===k&&A.male===male),A=pi>=0?APOOL.splice(pi,1)[0]:aMake(k,male),an=u(30+i)*6.2832,rd=i?2+u(40+i)*(k==='hirv'?14:9):0;
+    A.x=x+Math.cos(an)*rd;A.z=z+Math.sin(an)*rd;A.h=u(50+i)*6.2832;A.st=0;A.t=1+u(60+i)*6;A.v=0;A.ph=u(70+i)*6;A.na=s.ag;A.fx=fx;A.fz=fz;A.in=0;A.wt=0;A.sc=(k==='siga'&&i>1&&u(80+i)<.6?.45:.88+u(90+i)*.22)*(male?1.06:1);A.g.scale.setScalar(A.sc);A.g.visible=true;aN++;L.push(A)}
+  return L}
+function animTick(dt){const px=player.x,pz=player.z;aScanT-=dt;
+  if(aScanT<=0){aScanT=.7;const ca=Math.floor((px+HH)/100),cb=Math.floor((pz+HH)/100);
+    for(const[key,L]of ACELL){const a=Math.floor(key/4096),b=key%4096;if(Math.abs(a-ca)>5||Math.abs(b-cb)>5){if(L)aFree(L);ACELL.delete(key)}}
+    for(let a=ca-3;a<=ca+3;a++)for(let b=cb-3;b<=cb+3;b++){const key=a*4096+b;if(a<0||b<0||ACELL.has(key))continue;const g=aCell(a,b);if(g!==undefined)ACELL.set(key,g)}}
+  const pv=Math.abs(player.v);
+  for(const L of ACELL.values()){if(!L)continue;for(const A of L){if(A.st===3)continue;const s=A.s,dx=A.x-px,dz=A.z-pz,d=Math.hypot(dx,dz)||1;let tn=s.ag,amp=0,gal=false;
+    if(A.st<2){if(d<s.flee*(1+pv/45)){A.st=2;A.t=0;for(const B of L)if(B.st<2){B.st=2;B.t=Math.random()*.35}}
+      else if(d<s.flee*2.3){A.st=1;tn=s.aa;A.h+=wrapA(Math.atan2(-dz,-dx)-A.h)*Math.min(1,dt*.6)}
+      else{A.t-=dt;if(A.t<=0){A.st=A.st?0:1;A.t=A.st?1.5+Math.random()*3:4+Math.random()*9;if(!A.st&&Math.random()<.5){A.wt=1.5+Math.random()*2.5;A.wh=A.h+(Math.random()-.5)*2}}tn=A.st?s.aa:s.ag;
+        if(A.wt>0&&!A.st){A.wt-=dt;A.h+=wrapA(A.wh-A.h)*Math.min(1,dt*2);A.v=.45*A.sc;tn=s.ag*.5;amp=.3}else A.v=0}}
+    if(A.st===2){if(A.t>0){A.t-=dt;tn=s.aa}else{let tx=A.fx*1.1+dx/d*.7,tz=A.fz*1.1+dz/d*.7;const nx=A.x+Math.cos(A.h)*3,nz=A.z+Math.sin(A.h)*3;if(bldDist(nx,nz,2)<2){tx=-Math.sin(A.h);tz=Math.cos(A.h)}
+        A.h+=wrapA(Math.atan2(tz,tx)-A.h)*Math.min(1,dt*4);A.v=Math.min(s.v*(.85+.15*A.sc),A.v+s.v*dt*1.6);tn=s.aa*.55;amp=.75;gal=true;
+        if(clsAt(A.x,A.z)===2)A.in+=A.v*dt;if(A.in>28||d>330){A.st=3;A.g.visible=false;continue}}}
+    if(A.v>0){A.x+=Math.cos(A.h)*A.v*dt;A.z+=Math.sin(A.h)*A.v*dt;A.ph+=A.v*dt*(gal?1:5.5)/Math.max(.3,s.H)}
+    A.na+=(tn-A.na)*Math.min(1,dt*(A.st===2?6:2.2));A.neck.rotation.z=A.na+(A.st===0&&A.v===0?Math.sin(perfT*.004+A.ph)*.05:0);
+    const y=groundH(A.x,A.z),sp=Math.sin(A.ph),lg=A.legs;
+    if(gal){lg[0].rotation.z=Math.sin(A.ph)*amp;lg[1].rotation.z=Math.sin(A.ph+.6)*amp;lg[2].rotation.z=Math.sin(A.ph+3.14)*amp;lg[3].rotation.z=Math.sin(A.ph+3.74)*amp}
+    else{const q=A.v>0?amp:0;lg[0].rotation.z=sp*q;lg[3].rotation.z=sp*q;lg[1].rotation.z=-sp*q;lg[2].rotation.z=-sp*q}
+    A.g.position.set(A.x,y+(gal?Math.abs(Math.sin(A.ph))*.07*s.H:0)*A.sc,A.z);A.g.rotation.set(0,-A.h,gal?Math.sin(A.ph+.8)*.07:0,'YZX')}}}
+window.__LOOM=()=>({ACELL,APOOL,n:aN,aMake,ASP,aCell,aHash});
+
 /* ---------- käivitus ---------- */
 let spawn=null;
 function placeAt(p){const c=player;c.reset();c.x=p.x;c.z=p.z;c.h=p.h;roadAt(c.x,c.z);c.y=RQ.y;c.pitch=c.roll=0;camPos.set(c.x-Math.cos(c.h)*8,c.y+3,c.z-Math.sin(c.h)*8);camLook.set(c.x,c.y,c.z)}
@@ -2042,7 +2252,7 @@ $('resume').onclick=()=>pause(false);$('restart1').onclick=()=>{pause(false);pla
 function tick2(dt){perfT+=dt*1000;ssCount(dt);if(state==='race'){const n=3,h=dt/n;for(let s=0;s<n;s++){const inp=playerInput();player.gas=inp.gas;player.brake=inp.brake;physics(player,inp,h);bldCollide(player)}
     if(player.x<-HH+200||player.x>HH-200||player.z<-HH+200||player.z>HH-200)msgT<=0&&msg(T('Kaardi serv'),1.2,true);
     checkGoal(dt);ssTick(dt);updAudio(player,true);freeT+=dt}else updAudio(player,false);
-  if(state==='race'){trafTick(dt);planeTick(dt);ferryTick(dt)}placeCar(player);if(state!=='pause')updCam2(dt);
+  if(state==='race'){trafTick(dt);planeTick(dt);ferryTick(dt);animTick(dt)}placeCar(player);if(state!=='pause')updCam2(dt);
   tileTick(player.x,player.z,dt);streamChunks(player.x,player.z,false);updLod(player.x,player.z);
   sun.position.set(player.x+sunDir.x*300,player.y+sunDir.y*300,player.z+sunDir.z*300);sun.target.position.set(player.x,player.y,player.z);sun.target.updateMatrixWorld();
   skyU.t.value+=dt;sky.position.copy(camera.position);water.position.set(Math.round(camera.position.x/40)*40,0,Math.round(camera.position.z/40)*40);
@@ -2053,7 +2263,7 @@ function frame2(now){requestAnimationFrame(frame2);const dt=Math.min((now-last)/
 let last=performance.now();
 (async()=>{const ld=$('load'),lt=$('loadTxt');ld.className='load';$('menu')&&($('menu').hidden=true);
   const step=async(t)=>{lt.textContent=t;await new Promise(r=>setTimeout(r,30))};
-  try{await step('Laen kaardi loetelu…');await loadScript('tykid/index.js');if(!IDX)throw new Error('tykid/index.js puudub');try{await loadScript('tykid/aiad.js')}catch(e){}
+  try{await step('Laen kaardi loetelu…');await loadScript('tykid/index.js');if(!IDX)throw new Error('tykid/index.js puudub');try{await loadScript('tykid/aiad.js')}catch(e){}try{await loadScript('tykid/hooned.js');await ipInit()}catch(e){console.warn('hooned.js',e)}
   let mapTry=0;MAPI=new Image();MAPI.onload=()=>{MAPD=true;try{if(player&&mapPn&&!mapPn.hidden){mapPn.hidden=true;mapOpen(mapFirst)}}catch(e){}};MAPI.onerror=()=>{if(mapTry++<4)setTimeout(()=>{MAPI.src='tykid/kaart.png?k='+mapTry},1200*mapTry)};MAPI.src='tykid/kaart.png';
   let sx=IDX.spawn[0]-HH,sz=IDX.spawn[1]-HH,rk=2;{const hs=location.hash.slice(1).split(',').map(Number);if(hs.length===2&&hs.every(isFinite)){sx=hs[0];sz=hs[1];rk=0}}
   const ssk=location.hash==='#ralli'?RORD[0]:SS.findIndex(q=>'ss-'+q.id===location.hash.slice(1));if(ssk>=0){sx=SS[ssk].P[0];sz=SS[ssk].P[1];rk=0}
