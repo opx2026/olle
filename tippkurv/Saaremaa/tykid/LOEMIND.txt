@@ -1,0 +1,34 @@
+SAAREMAA VABASÕIDU TÜKID (kogu Saaremaa, Muhu, Vilsandi, Abruka)
+=================================================================
+
+Allikas: Maa- ja Ruumiamet 2026 (ETAK, maapinna kõrgusmudel 10 m, taimkatte kõrgusmudel),
+Keskkonnaagentuur (metsaregister). Toorandmed: ..\andmed, tükeldaja: ..\andmed\tiler.py
+
+Koordinaadid
+  L-EST97 (EPSG:3301). Mängu koordinaadid: x = E - E0, z = N1 - N (z kasvab lõunasse, meetrites).
+  E0 = 368000, N1 = 6506000. Tükk on 2000 x 2000 m; tüki (tx, tz) nurk on x = tx*2000, z = tz*2000.
+  Kõik tüki sees olevad koordinaadid on suhtelised selle nurga suhtes.
+
+Failid
+  index.js      SAARE_INDEX({E0, N1, T, tiles:[[tx,tz],...], spawn:[x,z], ...})
+  p_BX_BZ.js    10 x 10 km plokk = kuni 25 tükki: iga tükk on üks SAARE_TILE({x:tx, z:tz, ...}) väljakutse.
+                Plokk (bx, bz) sisaldab tükke tx = bx*5 .. bx*5+4, tz = bz*5 .. bz*5+4 (ainult maismaaga tükid).
+                Laadimine <script src>-iga, töötab ka file:// kaudu. Plokkide loetelu: index.blocks.
+  kaart.png     ülevaatekaart minikaardi jaoks, 20 m/px, vasak ülanurk = (E0, N1)
+
+Tüki sisu (rastrid: zlib + base64, rida-realt põhjast lõunasse, läänest itta)
+  cls   200 x 200 uint8, 10 m: 0 meri, 1 avatud, 2 mets, 3 põõsastik, 4 märgala, 5 siseveekogu,
+        6 asula, 7 põld, 8 hoone, 9 õu, 10 teepind (parkla, väljak, liiklusala, lennurada)
+  dtm   201 x 201 int16 (detsimeetrid), 10 m, servad kattuvad naabriga (sujuv üleminek)
+  chm   400 x 400 uint8 (meetrid, alla 2 m = 0), 5 m – puude kõrgus
+  spc   200 x 200 uint8, 10 m – metsaregistri peapuuliik: 1 mänd, 2 kuusk, 3 kask, 4 haab,
+        5 lepp, 6 laialehised, 7 kadakas, 8 muu, 0 = registris pole
+  roads [rank 0-6, laius m, asfalt 1/0, nimi, [x,z,y, x,z,y, ...], [[i0,i1] automaatsild...],
+        jätkub algusest 1/0, jätkub lõpust 1/0]
+        y on teepinna kõrgus (veekogude kohal kaldast kaldani, ETAK-i sillal teki kõrgus).
+        Punktid ~4 m tagant; tüki piiril üks punkt kattuvust naabriga.
+  bld   [kõrgus m (0 = teadmata), tüüp (10 elu/ühiskondlik, 20 kõrval/tootmis, 30 vundament, 40 vare),
+        x,z, x,z, ...] – keskpunkti järgi tükis
+  paved [tüüp (10 liiklusala, 20 parkla, 30 bussijaam, 40 lennurada, 50 sport, 60 jalakäijate ala),
+        oma 1/0, [välisserv, auk, auk...]] – igas tükis, mida puudutab; joonistab "oma" = 1
+  bridges [teki kõrgus m, oma 1/0, x,z, x,z, ...] – ETAK-i sillad (92 tk)
