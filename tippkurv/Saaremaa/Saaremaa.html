@@ -404,7 +404,7 @@ const TYPE_NAME={hatch:'Ralliauto',hatch2:'Ralliauto',super:'Keskmootoriga super
 const PAINTS=['#b5121b','#ff6b1a','#f2b705','#2a9d8f','#1e3a8a','#e9ecef','#9aa0a6','#111318'];
 const AI_NAMES=['M. Kask','T. Tamm','L. Saar','R. Mägi','A. Rebane','K. Lepik','J. Ilves'];
 const QUAL=[{name:'Madal',pr:1,dens:.35,shadow:1024,treeShadow:false,seg:220,grass:.3,cards:.45},{name:'Keskm.',pr:1.5,dens:.6,shadow:2048,treeShadow:false,seg:300,grass:.6,cards:.7},{name:'Kõrge',pr:2,dens:.9,shadow:4096,treeShadow:true,seg:400,grass:1.35,cards:1}];
-const STEER=[{name:'Sujuv',rise:2.2,ret:4.5},{name:'Keskmine',rise:3.4,ret:6},{name:'Terav',rise:5,ret:8},{rise:3.4,ret:6}],GRIP=[.8,1,1.25,1.5],GRIPN=['Väike','Tavaline','Suur','Väga suur'];
+const STEER=[{name:'Sujuv',rise:3.2,ret:6},{name:'Keskmine',rise:5.5,ret:9.5},{name:'Terav',rise:9,ret:13},{rise:3.4,ret:6}],GRIP=[.8,1,1.25,1.5],GRIPN=['Väike','Tavaline','Suur','Väga suur'];
 const AISK=[{name:'Algajad',s:.8,rb:[.88,1],ag:1,pw:1,bd:10.5,ca:.96},{name:'Keskmised',s:.9,rb:[.95,1.02],ag:1.15,pw:1,bd:10.5,ca:.96},{name:'Meistrid',s:1,rb:[1,1.04],ag:1.6,pw:1.12,bd:11.5,ca:.97}];
 const DIFF=[{name:'Kerge',s:.8,pg:2.2,lift:1.25,scrub:6,rb:[.88,1],eb:3.5,og:.88},{name:'Keskmine',s:.9,pg:1.35,lift:1.18,scrub:4,rb:[.95,1.02],eb:2.4,og:.72},{name:'Raske',s:.99,pg:1,lift:1.08,scrub:2.6,rb:[.99,1.03],eb:1.6,og:.62}];
 const isTouch=matchMedia('(pointer:coarse)').matches;if(isTouch)document.body.classList.add('touch');
@@ -425,7 +425,7 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(62,1,.3,14000);
 const maxAniso=renderer.capabilities.getMaxAnisotropy();
-function resize(){renderer.setPixelRatio(Math.min(devicePixelRatio||1,QUAL[S.q].pr));renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+function resize(){renderer.setPixelRatio(Math.min(devicePixelRatio||1,QUAL[S.q].pr)*(window.__PRK||1));renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);
 
 /* ---------- tekstuurid ---------- */
@@ -1513,8 +1513,10 @@ const SUB=250;
 /* puude kolm taset: lähedal täismudel, keskel lihtne mudel, kaugel (üle FARR) paarist tahust kroon ja 60 % puudest */
 const FARG={};function farGeo(t){if(FARG[t])return FARG[t];const c=col(t==='pine'?'#3d5a2a':t==='spruce'?'#2f4a2a':t==='juniper'?'#41572f':t==='birch'?'#6f9a3a':t==='bush'?'#56703a':'#5f8a3a');let g;
   if(t==='spruce'||t==='juniper')g=new THREE.ConeGeometry(.3,.95,5,1,true).translate(0,.52,0);else if(t==='pine')g=new THREE.OctahedronGeometry(1,0).scale(.34,.24,.34).translate(0,.76,0);else g=new THREE.OctahedronGeometry(1,0).scale(.44,.4,.44).translate(0,.62,0);return FARG[t]=merge([{g,c}])}
-function updLod(px,pz){for(const C of CHUNKS.values())for(let q=0;q<C.LO.length;q++){const L=C.LO[q],dx=Math.max(Math.abs(px-L.sub.x)-SUB/2,0),dz=Math.max(Math.abs(pz-L.sub.z)-SUB/2,0),d=Math.hypot(dx,dz),lod=d<LODR?1:d<FARR?0:2;
-  if(L.lod!==lod){L.lod=lod;for(const m of C.HI[q].m)m.visible=lod===1;const lo=L.m[0];lo.visible=lod!==1;if(lod!==1){lo.geometry=lod===2?farGeo(L.t):loGeo(L.t);lo.count=lod===2?Math.max(1,Math.ceil(L.n*.6)):L.n}}}}
+const LFR=new THREE.Frustum(),LPM=new THREE.Matrix4(),LSP=new THREE.Sphere();let LODK=1;
+function updLod(px,pz){camera.updateMatrixWorld();LFR.setFromProjectionMatrix(LPM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));const cy=camera.position.y,nr=Q.treeShadow?110:40,lr=LODR*LODK,fr=Math.max(FARR*LODK,lr+60);LSP.radius=SUB*.71+25;
+  for(const C of CHUNKS.values())for(let q=0;q<C.LO.length;q++){const L=C.LO[q],dx=Math.max(Math.abs(px-L.sub.x)-SUB/2,0),dz=Math.max(Math.abs(pz-L.sub.z)-SUB/2,0),d=Math.hypot(dx,dz),lod=d<lr?1:d<fr?0:2;LSP.center.set(L.sub.x,cy,L.sub.z);const vis=d<nr||LFR.intersectsSphere(LSP);
+    if(L.lod!==lod||L.vis!==vis){const ch=L.lod!==lod;L.lod=lod;L.vis=vis;for(const m of C.HI[q].m)m.visible=vis&&lod===1;const lo=L.m[0];lo.visible=vis&&lod!==1;if(ch&&lod!==1){lo.geometry=lod===2?farGeo(L.t):loGeo(L.t);lo.count=lod===2?Math.max(1,Math.ceil(L.n*.6)):L.n}}}}
 const FARR=[330,450,600][S.q]||450;
 const LODR=[120,180,260][S.q]||180;
 function dropChunk(k){const C=CHUNKS.get(k);if(!C)return;group.remove(C.G);const keep=new Set();for(const t in TG){keep.add(TG[t].solid);if(TG[t].cards)keep.add(TG[t].cards)}C.G.traverse(o=>{if(o.geometry&&!keep.has(o.geometry))o.geometry.dispose();if(o.isInstancedMesh)o.dispose&&o.dispose()});for(const ck of C.keys)W.colliders.delete(ck);CHUNKS.delete(k)}
@@ -1573,7 +1575,7 @@ function updCam2(dt){const c=player,fx=Math.cos(c.h),fz=Math.sin(c.h),s=Math.abs
   camLook.lerp(tl,1-Math.exp(-dt*14));camera.lookAt(camLook);camera.fov=lerp(camera.fov,60+Math.min(s*.2,22),.08);camera.updateProjectionMatrix()}
 
 /* ---------- HUD ---------- */
-function setupHud(){const tl=document.querySelector('#hud .tl');tl.innerHTML='<div style="display:grid;gap:2px;min-width:230px"><span style="font-size:13px;color:var(--mut)">Saaremaa</span><b id="oRoad" style="font:800 26px/1.1 \'Saira Condensed\',Saira,sans-serif"></b><span id="oSurf" style="font-size:14px;color:var(--mut)"></span><span id="oGoal" class="num" style="font-size:18px;color:var(--acc2)"></span><span style="font-size:12px;color:var(--mut);margin-top:4px">V auto · K sihtpunkt · R teele tagasi · C kaamera · N kaart · L liiklus</span><a id="oBack" href="'+TKURL+'" style="pointer-events:auto;justify-self:start;margin-top:6px;padding:5px 12px;border-radius:9px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#fff;font-size:13px;font-weight:600;text-decoration:none">‹ Tippkurv</a></div>';{const cr=document.createElement('div');cr.textContent='Kaardiandmed: Maa- ja Ruumiamet 2026 (ETAK, kõrgusmudel, taimkatte kõrgusmudel) · Keskkonnaagentuur (metsaregister) · versioon 7.13 22:25';cr.style.cssText='position:fixed;left:50%;bottom:6px;transform:translateX(-50%);font-size:11px;color:rgba(255,255,255,.7);text-shadow:0 1px 3px #000;pointer-events:none;z-index:5;white-space:nowrap';document.body.append(cr)}
+function setupHud(){const tl=document.querySelector('#hud .tl');tl.innerHTML='<div style="display:grid;gap:2px;min-width:230px"><span style="font-size:13px;color:var(--mut)">Saaremaa</span><b id="oRoad" style="font:800 26px/1.1 \'Saira Condensed\',Saira,sans-serif"></b><span id="oSurf" style="font-size:14px;color:var(--mut)"></span><span id="oGoal" class="num" style="font-size:18px;color:var(--acc2)"></span><span style="font-size:12px;color:var(--mut);margin-top:4px">V auto · K sihtpunkt · R teele tagasi · C kaamera · N kaart · L liiklus</span><a id="oBack" href="'+TKURL+'" style="pointer-events:auto;justify-self:start;margin-top:6px;padding:5px 12px;border-radius:9px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#fff;font-size:13px;font-weight:600;text-decoration:none">‹ Tippkurv</a></div>';{const cr=document.createElement('div');cr.textContent='Kaardiandmed: Maa- ja Ruumiamet 2026 (ETAK, kõrgusmudel, taimkatte kõrgusmudel) · Keskkonnaagentuur (metsaregister) · versioon 7.15 23:40';{const f=document.createElement('span');f.id='oFps';cr.appendChild(f)}cr.style.cssText='position:fixed;left:50%;bottom:6px;transform:translateX(-50%);font-size:11px;color:rgba(255,255,255,.7);text-shadow:0 1px 3px #000;pointer-events:none;z-index:5;white-space:nowrap';document.body.append(cr)}
   const bd=$('board');if(bd)bd.hidden=true;$('hud').hidden=false}
 let hudT=0;
 function updHud2(dt){hudT-=dt;if(hudT<=0){hudT=.2;roadAt(player.x,player.z);const R=RQ.r&&RQ.d<RQ.r.hw+6?RQ.r:null;
@@ -1717,8 +1719,9 @@ function buildTractor(spec,paintHex){const grp=new THREE.Group(),body=new THREE.
   P=M(col(paintHex),{metalness:.3,roughness:.5}),DK=M(0x0d0e10,{roughness:.2,metalness:.6}),GR=M(0x0b0b0c,{roughness:.95,metalness:0}),FR=M(0x2b2d31,{roughness:.7}),RM=M(col(spec.rim||'#d9c64a'),{roughness:.5}),
   GL=M(0x1a2630,{roughness:.08,metalness:.5,transparent:true,opacity:.55}),OR=M(0x2a1a00,{emissive:0xffa21a,emissiveIntensity:1.8}),tail=M(0x5a0a0a,{emissive:0xff1a1a,emissiveIntensity:1.1}),HL=M(0xffffff,{emissive:0xfff2cc,emissiveIntensity:1.2}),HAY=M(col('#b9a25a'),{roughness:1}),WD=M(col('#6b5a45'),{roughness:.95}),
   bx=(m,l,h,w,x,y,z=0,rz=0)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(l,h,w),m);o.position.set(x,y,z);o.rotation.z=rz;o.castShadow=true;body.add(o);return o},
-  wh=(x,z,r,w)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,w,22).rotateX(Math.PI/2),GR);o.position.set(x,r,z);o.userData.dir=1;o.castShadow=true;
-    const hub=new THREE.Mesh(new THREE.CylinderGeometry(r*.5,r*.5,w+.04,14).rotateX(Math.PI/2),RM);o.add(hub);for(let k=0;k<10;k++){const lug=new THREE.Mesh(new THREE.BoxGeometry(.09,.07,w+.02),GR);const a=k/10*6.2832;lug.position.set(Math.cos(a)*(r+.02),Math.sin(a)*(r+.02),0);lug.rotation.z=a+1.5708;o.add(lug)}grp.add(o);wheels.push(o)};
+  WG={},wgeo=(r,w)=>{const k=r+'/'+w;if(WG[k])return WG[k];const c0=col('#000000'),L=[{g:new THREE.CylinderGeometry(r,r,w,22).rotateX(Math.PI/2),c:c0}];for(let q=0;q<10;q++){const a=q/10*6.2832;L.push({g:new THREE.BoxGeometry(.09,.07,w+.02).rotateZ(a+1.5708).translate(Math.cos(a)*(r+.02),Math.sin(a)*(r+.02),0),c:c0})}return WG[k]=merge(L)},   /* rehv koos mustriga on üks kujund (vähem joonistuskutseid) */
+  wh=(x,z,r,w)=>{const o=new THREE.Mesh(wgeo(r,w),GR);o.position.set(x,r,z);o.userData.dir=1;o.castShadow=true;
+    const hub=new THREE.Mesh(new THREE.CylinderGeometry(r*.5,r*.5,w+.04,14).rotateX(Math.PI/2),RM);o.add(hub);grp.add(o);wheels.push(o)};
   const x0=spec.trailer?2.4:0;                                                     /* haagisega: traktor on ees, kogu rong on keskel */
   bx(FR,3.3,.38,.55,x0+.15,.95);                                                   /* raam */
   bx(P,1.75,.72,.86,x0+1.05,1.52);bx(P,1.6,.12,.9,x0+1.05,1.93);bx(FR,.1,.6,.7,x0+1.95,1.5);   /* mootorikate, iluvõre */
@@ -2206,8 +2209,8 @@ function aGeo(k,male){const key=k+(male?1:0);if(AGEO[key])return AGEO[key];const
     return merge([{g:aTube(P,8),c:(x,y)=>y<-.94*len?DK:C.clone().lerp(LC,clamp(-y/len*1.7-.25,0,1))}])};
   const fy=H-dep*(.62+s.fh*.2),hy=H-dep*(.5+s.sl*.35);
   return AGEO[key]={torso,neck,lf:leg(fy,0),lh:leg(hy,1),fy,hy,ny:H-dep*.3,nx:L*.4}}
-function aMake(k,male){const s=ASP[k],G=aGeo(k,male),g=new THREE.Group(),m=(geo,x,y,z)=>{const o=new THREE.Mesh(geo,AMAT);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
-  m(G.torso,0,0,0);const neck=m(G.neck,G.nx,G.ny,0),legs=[m(G.lf,s.L*.32,G.fy,s.wid*.27),m(G.lf,s.L*.32,G.fy,-s.wid*.27),m(G.lh,-s.L*.35,G.hy,s.wid*.29),m(G.lh,-s.L*.35,G.hy,-s.wid*.29)];
+function aMake(k,male){const s=ASP[k],G=aGeo(k,male),g=new THREE.Group(),m=(geo,x,y,z,sh)=>{const o=new THREE.Mesh(geo,AMAT);o.position.set(x,y,z);o.castShadow=!!sh;g.add(o);return o};
+  m(G.torso,0,0,0,1);const neck=m(G.neck,G.nx,G.ny,0),legs=[m(G.lf,s.L*.32,G.fy,s.wid*.27),m(G.lf,s.L*.32,G.fy,-s.wid*.27),m(G.lh,-s.L*.35,G.hy,s.wid*.29),m(G.lh,-s.L*.35,G.hy,-s.wid*.29)];
   scene.add(g);return{g,neck,legs,k,s,male,x:0,z:0,h:0,st:0,t:0,ph:0,v:0,na:s.ag,sc:1,fx:1,fz:0,wt:0,wh:0,in:0}}
 const ACELL=new Map(),APOOL=[];let aScanT=0,aN=0;const AMAXN=18;
 function aHash(a,b,k){let h=Math.imul(a,374761393)+Math.imul(b,668265263)+Math.imul(k,1013904223)|0;h=Math.imul(h^(h>>>15),2246822519);h=Math.imul(h^(h>>>13),3266489917);return((h^(h>>>16))>>>0)/4294967296}
@@ -2249,7 +2252,7 @@ function toRoad(){const c=player,p=nearestRoadPoint(c.x,c.z);if(Math.cos(p.h-c.h
 addEventListener('keydown',e=>{if(state!=='race')return;if(e.code==='KeyR')toRoad();if(e.code==='KeyK')newGoal();if(e.code==='KeyV')swapCar()});
 function swapCar(){const o=player,AL=[...CARS,...RCARS,...FCARS],ci=(AL.indexOf(o.spec)+1)%AL.length,sp=AL[ci];const keep={x:o.x,z:o.z,h:o.h,v:o.v,y:o.y};o.dispose();player=new Car(sp,sp.paint,'Sina',true);Object.assign(player,keep);S.car=ci;store.set('settings',S);msg(sp.name,1.5,false,TYPE_NAME[sp.type]||'')}
 $('resume').onclick=()=>pause(false);$('restart1').onclick=()=>{pause(false);placeAt(spawn);goal=null;if(beacon)beacon.visible=false};const TKURL=location.protocol==='file:'?'../Tippkurv.html':'../index.html';$('toMenu1').onclick=()=>{location.href=TKURL};
-function tick2(dt){perfT+=dt*1000;ssCount(dt);if(state==='race'){const n=3,h=dt/n;for(let s=0;s<n;s++){const inp=playerInput();player.gas=inp.gas;player.brake=inp.brake;physics(player,inp,h);bldCollide(player)}
+function tick2(dt){perfT+=dt*1000;ssCount(dt);if(state==='race'){const n=dt>.05?6:3,h=dt/n;for(let s=0;s<n;s++){const inp=playerInput();player.gas=inp.gas;player.brake=inp.brake;physics(player,inp,h);bldCollide(player)}
     if(player.x<-HH+200||player.x>HH-200||player.z<-HH+200||player.z>HH-200)msgT<=0&&msg(T('Kaardi serv'),1.2,true);
     checkGoal(dt);ssTick(dt);updAudio(player,true);freeT+=dt}else updAudio(player,false);
   if(state==='race'){trafTick(dt);planeTick(dt);ferryTick(dt);animTick(dt)}placeCar(player);if(state!=='pause')updCam2(dt);
@@ -2259,7 +2262,9 @@ function tick2(dt){perfT+=dt*1000;ssCount(dt);if(state==='race'){const n=3,h=dt/
   const nm=water.material.normalMap;nm.offset.x+=dt*.004;nm.offset.y+=dt*.0025;
   if(state!=='pause')updHud2(dt)}
 window.__dbg=()=>({autob:AUTOB.length,bri:BRI.length,x:player.x,z:player.z,y:player.y,v:player.v,h:player.h,off:player.off,hw:W.hw,rq:{d:RQ.d,y:RQ.y,area:!!RQ.area},chunks:CHUNKS.size,tris:renderer.info.render.triangles,calls:renderer.info.render.calls,trees:(()=>{let n=0;group.traverse(o=>{if(o.isInstancedMesh)n+=o.count});return n})(),state,gear:player.gear,rev:player.rev,hit:player.hitT});
-function frame2(now){requestAnimationFrame(frame2);const dt=Math.min((now-last)/1000,.05);last=now;if(!player||state==='loading')return;tick2(dt);renderer.render(scene,camera)}
+let adLo=0,adHi=0,adUp=0,adLock=false;function fpsAdapt(f){if(state!=='race')return;const pk=window.__PRK||1;if(f<27){adHi=0;if(++adLo>=2){adLo=0;if(performance.now()-adUp<12000)adLock=true;if(LODK>.5)LODK=Math.max(.5,LODK-.17);else if(pk>.7){window.__PRK=Math.max(.7,pk-.15);resize()}}}
+  else{adLo=0;if(f>=55&&!adLock&&(pk<1||LODK<1)){if(++adHi>=6){adHi=0;adUp=performance.now();if(pk<1){window.__PRK=Math.min(1,pk+.15);resize()}else LODK=Math.min(1,LODK+.17)}}else adHi=0}}
+let fpsN=0,fpsT=0;function frame2(now){requestAnimationFrame(frame2);const dt=Math.min((now-last)/1000,.1);last=now;fpsN++;if(now-fpsT>1000){const e=document.getElementById('oFps');if(fpsT){const f=fpsN*1000/(now-fpsT);if(e)e.textContent=' · '+Math.round(f)+' kaadrit/s';fpsAdapt(f)}fpsN=0;fpsT=now}if(!player||state==='loading')return;tick2(dt);renderer.render(scene,camera)}
 let last=performance.now();
 (async()=>{const ld=$('load'),lt=$('loadTxt');ld.className='load';$('menu')&&($('menu').hidden=true);
   const step=async(t)=>{lt.textContent=t;await new Promise(r=>setTimeout(r,30))};
