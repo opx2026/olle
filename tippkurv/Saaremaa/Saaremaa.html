@@ -1126,11 +1126,13 @@ water.material.normalMap.repeat.set(400,400);water.receiveShadow=true;group.add(
 const asphPlain=ctex(512,1024,(g,w,h)=>{g.fillStyle='#55575b';g.fillRect(0,0,w,h);const r=rng(12);for(let i=0;i<26000;i++){const v=60+r()*70|0;g.fillStyle=`rgba(${v},${v},${v+3},${.25+r()*.5})`;g.fillRect(r()*w,r()*h,1+r()*2,1+r()*2)}
   for(let i=0;i<40;i++){g.fillStyle=`rgba(30,30,32,${.1+r()*.15})`;g.beginPath();g.ellipse(r()*w,r()*h,8+r()*40,4+r()*30,r()*3,0,7);g.fill()}
   for(const u of[0,.96]){const gr=g.createLinearGradient(u*w,0,(u+.04)*w,0);gr.addColorStop(u?1:0,'rgba(120,112,90,.8)');gr.addColorStop(u?0:1,'rgba(120,112,90,0)');g.fillStyle=gr;g.fillRect(u*w,0,.04*w,h)}});
+const asphArea=ctex(512,512,(g,w,h)=>{g.fillStyle='#55575b';g.fillRect(0,0,w,h);const r=rng(31);for(let i=0;i<13000;i++){const v=60+r()*70|0;g.fillStyle=`rgba(${v},${v},${v+3},${.25+r()*.5})`;g.fillRect(r()*w,r()*h,1+r()*2,1+r()*2)}});
 const MAT={asph:new THREE.MeshStandardMaterial({map:asphalt,roughness:.86,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),
   plain:new THREE.MeshStandardMaterial({map:asphPlain,roughness:.88,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),
   grav:new THREE.MeshStandardMaterial({map:gravelTex,roughness:.97,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),
   terr:new THREE.MeshStandardMaterial({vertexColors:true,map:detailTex,roughness:.96}),
   bld:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,side:THREE.DoubleSide})};
+for(const k of['asph','plain','grav']){const m=MAT[k];m.stencilWrite=true;m.stencilRef=1;m.stencilFunc=THREE.AlwaysStencilFunc;m.stencilZPass=THREE.ReplaceStencilOp}
 const solidMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,metalness:0});
 const cardMats={};const cardMat=t=>{if(!cardMats[t]){const map={leaf:leafTex,needle:needleTex,frond:frondTex}[t];cardMats[t]=[new THREE.MeshStandardMaterial({map,vertexColors:true,alphaTest:.42,side:THREE.DoubleSide,roughness:.82}),new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map,alphaTest:.42})]}return cardMats[t]};
 const TG={};const tgeo=(t,c)=>TG[t]||(TG[t]=t==='rock'?{solid:rockGeo(col(c||'#bab6aa'),B.moss)}:treeGeo(t,c,Q.cards));
@@ -1177,9 +1179,10 @@ function tessTri(ax,az,bx,bz,cx,cz,out,m){const l1=Math.hypot(bx-ax,bz-az),l2=Ma
   else{const mx=(cx+ax)/2,mz=(cz+az)/2;tessTri(ax,az,bx,bz,mx,mz,out,m);tessTri(mx,mz,bx,bz,cx,cz,out,m)}}
 const pavTex=ctex(256,256,(g,w,h)=>{g.fillStyle='#8d877c';g.fillRect(0,0,w,h);const r=rng(77);for(let y=0;y<16;y++)for(let x=0;x<16;x++){const v=110+r()*50|0;g.fillStyle=`rgb(${v+8},${v+3},${v-6})`;g.fillRect(x*16+(y%2)*8+1,y*16+1,14,14)}});
 const MAT2={pav:new THREE.MeshStandardMaterial({map:pavTex,roughness:.9,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),
-  area:new THREE.MeshStandardMaterial({map:asphPlain,roughness:.9,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),
+  area:new THREE.MeshStandardMaterial({map:asphArea,roughness:.9,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),
   conc:new THREE.MeshStandardMaterial({map:concTex,roughness:.85}),rail:new THREE.MeshStandardMaterial({color:col('#9aa2a8'),metalness:.6,roughness:.4}),
   lake:new THREE.MeshStandardMaterial({color:col('#2c5f6e'),roughness:.1,metalness:.15,normalMap:waterNorm,transparent:true,opacity:.9})};
+for(const k of['pav','area']){const m=MAT2[k];m.stencilWrite=true;m.stencilRef=1;m.stencilFunc=THREE.NotEqualStencilFunc}
 function areaGeo(list){const pos=[],uv=[];
   for(const A of list){const C=A.R[0],cont=[],holes=[];for(let i=0;i<C.n;i++)cont.push(new THREE.Vector2(C.P[2*i],C.P[2*i+1]));for(let q=1;q<A.R.length;q++){const h=[];for(let i=0;i<A.R[q].n;i++)h.push(new THREE.Vector2(A.R[q].P[2*i],A.R[q].P[2*i+1]));holes.push(h)}
     let tri;try{tri=THREE.ShapeUtils.triangulateShape(cont,holes)}catch(e){continue}const all=cont.concat(...holes),T=[];
@@ -1233,17 +1236,17 @@ function buildChunk(cx,cz){const k=cx*NCH+cz,G=new THREE.Group(),X0=-HH+cx*CH,Z0
       if(cs===0||cs===5)c.copy(CC[0]).multiplyScalar(cs===5?.7:1);const v=.86+.24*NZ.fbm(x*.02,z*.02,3);cl[o*3]=c.r*v;cl[o*3+1]=c.g*v;cl[o*3+2]=c.b*v}
     for(let j=0;j<n-1;j++)for(let i=0;i<n-1;i++){const o=j*n+i;idx.push(o,o+n,o+1,o+1,o+n,o+n+1)}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(cl,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
-    const m=new THREE.Mesh(g,MAT.terr);m.receiveShadow=true;G.add(m)}
+    const m=new THREE.Mesh(g,MAT.terr);m.receiveShadow=true;m.renderOrder=-3;G.add(m)}
   /* järved ja jõed: veepind oma kõrgusel */
   {const pos=[];for(let j=0;j<CH/CELL;j++)for(let i=0;i<CH/CELL;i++){const x=X0+i*CELL,z=Z0+j*CELL;if(clsAt(x+5,z+5)!==5)continue;const wl=Math.max(dtm(x+5,z+5)-.55,.05),e=1.2;
       pos.push(x-e,wl,z-e,x-e,wl,z+CELL+e,x+CELL+e,wl,z+CELL+e,x-e,wl,z-e,x+CELL+e,wl,z+CELL+e,x+CELL+e,wl,z-e)}
     if(pos.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();const uv=new Float32Array(pos.length/3*2);for(let q=0;q<pos.length/3;q++){uv[2*q]=pos[3*q]/12;uv[2*q+1]=pos[3*q+2]/12}g.setAttribute('uv',new THREE.BufferAttribute(uv,2));const m=new THREE.Mesh(g,MAT2.lake);m.receiveShadow=true;G.add(m)}}
   /* teepinnad */
   {const pv=[],ar=[];for(const A of AREAS){const cxA=(A.x0+A.x1)/2,czA=(A.z0+A.z1)/2;if(cxA<X0||cxA>=X0+CH||czA<Z0||czA>=Z0+CH)continue;(A.ty===60||A.ty===50?pv:ar).push(A)}
-    for(const[L,m]of[[pv,MAT2.pav],[ar,MAT2.area]]){const g=areaGeo(L);if(g){const me=new THREE.Mesh(g,m);me.receiveShadow=true;G.add(me)}}}
+    for(const[L,m]of[[pv,MAT2.pav],[ar,MAT2.area]]){const g=areaGeo(L);if(g){const me=new THREE.Mesh(g,m);me.receiveShadow=true;me.renderOrder=-1;G.add(me)}}}
   /* teed */
   {const L=RUNS.get(k)||[],sets={asph:[],plain:[],grav:[]};for(let q=0;q<L.length;q+=3){const R=ROADS[L[q]];sets[R.asph?(R.rank>=4?'asph':'plain'):'grav'].push([R,L[q+1],L[q+2]])}
-    for(const s in sets){const g=roadGeo(sets[s]);if(g){const m=new THREE.Mesh(g,MAT[s]);m.receiveShadow=true;G.add(m)}}}
+    for(const s in sets){const g=roadGeo(sets[s]);if(g){const m=new THREE.Mesh(g,MAT[s]);m.receiveShadow=true;m.renderOrder=-2;G.add(m)}}}
   /* sillad */
   for(const b of BRI)if(b.cx>=X0&&b.cx<X0+CH&&b.cz>=Z0&&b.cz<Z0+CH)bridgeInto(b,G,keys);
   for(const a of AUTOB)if(a.cx>=X0&&a.cx<X0+CH&&a.cz>=Z0&&a.cz<Z0+CH)autoBridge(a,G,keys);
@@ -1317,7 +1320,7 @@ function updCam2(dt){const c=player,fx=Math.cos(c.h),fz=Math.sin(c.h),s=Math.abs
   camLook.lerp(tl,1-Math.exp(-dt*14));camera.lookAt(camLook);camera.fov=lerp(camera.fov,60+Math.min(s*.2,22),.08);camera.updateProjectionMatrix()}
 
 /* ---------- HUD ---------- */
-function setupHud(){const tl=document.querySelector('#hud .tl');tl.innerHTML='<div style="display:grid;gap:2px;min-width:230px"><span style="font-size:13px;color:var(--mut)">Saaremaa · Kuressaare</span><b id="oRoad" style="font:800 26px/1.1 \'Saira Condensed\',Saira,sans-serif"></b><span id="oSurf" style="font-size:14px;color:var(--mut)"></span><span id="oGoal" class="num" style="font-size:18px;color:var(--acc2)"></span><span style="font-size:12px;color:var(--mut);margin-top:4px">V auto · K sihtpunkt · R teele tagasi · C kaamera</span></div>';{const cr=document.createElement('div');cr.textContent='Kaardiandmed: Maa- ja Ruumiamet 2026 (ETAK, kõrgusmudel, taimkatte kõrgusmudel) · Keskkonnaagentuur (metsaregister)';cr.style.cssText='position:fixed;left:50%;bottom:6px;transform:translateX(-50%);font-size:11px;color:rgba(255,255,255,.7);text-shadow:0 1px 3px #000;pointer-events:none;z-index:5;white-space:nowrap';document.body.append(cr)}
+function setupHud(){const tl=document.querySelector('#hud .tl');tl.innerHTML='<div style="display:grid;gap:2px;min-width:230px"><span style="font-size:13px;color:var(--mut)">Saaremaa · Kuressaare</span><b id="oRoad" style="font:800 26px/1.1 \'Saira Condensed\',Saira,sans-serif"></b><span id="oSurf" style="font-size:14px;color:var(--mut)"></span><span id="oGoal" class="num" style="font-size:18px;color:var(--acc2)"></span><span style="font-size:12px;color:var(--mut);margin-top:4px">V auto · K sihtpunkt · R teele tagasi · C kaamera</span><a id="oBack" href="'+TKURL+'" style="pointer-events:auto;justify-self:start;margin-top:6px;padding:5px 12px;border-radius:9px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#fff;font-size:13px;font-weight:600;text-decoration:none">‹ Tippkurv</a></div>';{const cr=document.createElement('div');cr.textContent='Kaardiandmed: Maa- ja Ruumiamet 2026 (ETAK, kõrgusmudel, taimkatte kõrgusmudel) · Keskkonnaagentuur (metsaregister)';cr.style.cssText='position:fixed;left:50%;bottom:6px;transform:translateX(-50%);font-size:11px;color:rgba(255,255,255,.7);text-shadow:0 1px 3px #000;pointer-events:none;z-index:5;white-space:nowrap';document.body.append(cr)}
   const bd=$('board');if(bd)bd.hidden=true;$('hud').hidden=false}
 let hudT=0;
 function updHud2(dt){hudT-=dt;if(hudT<=0){hudT=.2;roadAt(player.x,player.z);const R=RQ.r&&RQ.d<RQ.r.hw+6?RQ.r:null;
@@ -1332,7 +1335,7 @@ function placeAt(p){const c=player;c.reset();c.x=p.x;c.z=p.z;c.h=p.h;roadAt(c.x,
 function toRoad(){const c=player,p=nearestRoadPoint(c.x,c.z);if(Math.cos(p.h-c.h)<0)p.h+=Math.PI;placeAt(p);msg(T('Tagasi teel'),1)}
 addEventListener('keydown',e=>{if(state!=='race')return;if(e.code==='KeyR')toRoad();if(e.code==='KeyK')newGoal();if(e.code==='KeyV')swapCar()});
 function swapCar(){const o=player,ci=(CARS.indexOf(o.spec)+1)%CARS.length,sp=CARS[ci];const keep={x:o.x,z:o.z,h:o.h,v:o.v,y:o.y};o.dispose();player=new Car(sp,sp.paint,'Sina',true);Object.assign(player,keep);S.car=ci;store.set('settings',S);msg(sp.name,1.5,false,TYPE_NAME[sp.type]||'')}
-$('resume').onclick=()=>pause(false);$('restart1').onclick=()=>{pause(false);placeAt(spawn);goal=null;if(beacon)beacon.visible=false};$('toMenu1').onclick=()=>{location.href='../Tippkurv.html'};
+$('resume').onclick=()=>pause(false);$('restart1').onclick=()=>{pause(false);placeAt(spawn);goal=null;if(beacon)beacon.visible=false};const TKURL=location.protocol==='file:'?'../Tippkurv.html':'../';$('toMenu1').onclick=()=>{location.href=TKURL};
 function tick2(dt){perfT+=dt*1000;if(state==='race'){const n=3,h=dt/n;for(let s=0;s<n;s++){const inp=playerInput();player.gas=inp.gas;player.brake=inp.brake;physics(player,inp,h);bldCollide(player)}
     if(player.x<-HH+200||player.x>HH-200||player.z<-HH+200||player.z>HH-200)msgT<=0&&msg(T('Kaardi serv'),1.2,true);
     checkGoal(dt);updAudio(player,true);freeT+=dt}else updAudio(player,false);
