@@ -109,7 +109,7 @@ body.touch .panel{backdrop-filter:none;-webkit-backdrop-filter:none;background:r
 <section id="menu">
  <header>
   <div><h1 class="logo">TIPP<span>KURV</span></h1><p class="tag">41 rada, sportautod ja vormelid, üks finišijoon.</p></div>
-  <div class="keys"><span><kbd>↑</kbd>gaas</span><span><kbd>↓</kbd>pidur / tagurpidi</span><span><kbd>←</kbd><kbd>→</kbd>rool</span><span><kbd>C</kbd><kbd>1–5</kbd>vaade</span><span><kbd>M</kbd>heli</span><span><kbd>Esc</kbd>paus</span><span id="manKeys" hidden><kbd>X</kbd><kbd>Z</kbd>käik üles/alla</span><div class="seg lang" data-k="lang" role="group" aria-label="Keel"></div></div>
+  <div class="keys"><span><kbd>↑</kbd>gaas</span><span><kbd>↓</kbd>pidur / tagurpidi</span><span><kbd>←</kbd><kbd>→</kbd>rool</span><span><kbd>C</kbd><kbd>1–5</kbd>vaade</span><span><kbd>M</kbd>heli</span><span><kbd>Esc</kbd>paus</span><span><kbd>G</kbd>puldi seadistus</span><span id="manKeys" hidden><kbd>X</kbd><kbd>Z</kbd>käik üles/alla</span><div class="seg lang" data-k="lang" role="group" aria-label="Keel"></div></div>
  </header>
  <div class="panel col"><h2>Rada <small id="trkCount"></small></h2><!-- NB teistele muutjatele (Olle palve, kehtib IGA KORD): 1) Saaremaa vabasõit (Saaremaa/Saaremaa.html, eraldi mäng) avaneb ERALDI NUPUST #saareBtn (tavaline link; peidetakse ainult siis, kui faili pole) ja sõidetakse menüüs valitud autoga. Saaremaa ralli katsed ja kogu ralli avanevad SAMAL kaardil (saGo → Saaremaa.html#ss-<katse> / #ralli): seal on stardifoor, kaardilugeja ja tulemuste tabel ning katselt saab vabalt välja sõita; vabasõidu kaardilt saab omakorda katseid valida. Olle sõnastus 06.12.2026: „Tippkurvist saan nii vabale kui katsele, vabas saab valida katsed, katselt saab vabalt ka sõita, katsel on foor ja kaardilugeja.“ Ära nuppu ega saGo-d eemalda. 2) Veebi avaldamine: Tippkurv.html kopeeritakse ISIKLIK\olle veeb\sait\tippkurv\index.html ja Saaremaa.html ISIKLIK\olle veeb\sait\tippkurv\Saaremaa\Saaremaa.html; seejärel github-push.bat (peegel: repost kustutatakse kõik, mida sait-kaustas ei ole, seega ära kustuta sait\tippkurv\Saaremaa kausta). 3) Enne salvestamist loe fail uuesti sisse, et teise vestluse muudatused üle ei kirjutataks. --><a id="saareBtn" href="Saaremaa/Saaremaa.html" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:-2px 0 12px;padding:10px 14px;border-radius:11px;background:linear-gradient(90deg,rgba(255,77,46,.22),rgba(255,176,32,.12));border:1.5px solid var(--acc);color:var(--ink);text-decoration:none"><span><b style="display:block;font-size:16px">Saaremaa vabasõit</b><span style="font-size:13px;color:var(--mut)">Kogu saar · alguskoht kaardilt · iga autoga · kiiruskatsed, kust saab välja sõita</span></span><span style="font:800 22px/1 'Saira Condensed',sans-serif;color:var(--acc)">→</span></a><div class="seg" data-k="tset" style="margin:-4px 0 10px;flex-wrap:wrap"></div><div class="seg" data-k="rmode" id="rmodeSeg" style="margin:-4px 0 10px" hidden></div><div id="tracks"></div></div>
  <div class="spacer"></div>
@@ -1555,6 +1555,51 @@ addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight
   if(e.code==='Enter'&&state==='menu')startRace()});
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;if(state==='race'||state==='count')pause(true)});
+/* ---------- mängupult ja USB-juhtkang (Gamepad API) ----------
+   Olle 07.12.2026: mängu saab juhtida ka puldiga. Klaviatuur ja puuteekraan töötavad edasi; klahv on puldist tugevam.
+   Standardpaigutusega pult (Xbox jms): vasak kang või ristnupp = rool, RT või A = gaas, LT, B või X = pidur / tagurpidi,
+   Start = start, paus ja jätkamine, Y = vaade, LB / RB = käik alla / üles, menüüs ristnupp = auto valik.
+   Muu USB-juhtkang (FPV-puldid: RadioMaster T8L, CaddxFPV A-Link, DJI FPV Remote Controller 3): vaikimisi telg 0 = rool,
+   telg 1 = gaas (ette) ja pidur (taha). Klahv G (menüüs või pausil) käivitab kangide seadistamise; tulemus jääb puldi nime järgi meelde. */
+Object.assign(EN,{"puldi seadistus":"controller setup","Pult ühendatud":"Controller connected","Vasak kang rool · RT gaas · LT pidur · Start paus":"Left stick steer · RT gas · LT brake · Start pause","Kang paremale-vasakule rool · ette gaas · taha pidur · klahv G seadistab":"Stick left-right steer · forward gas · back brake · key G sets up","Pulti ei leitud":"No controller found","Vajuta puldil nuppu või liiguta kangi ja proovi uuesti":"Press a button or move a stick on the controller and try again","Selle puldi paigutus on valmis":"This controller is already mapped","Seadistada ei ole vaja":"No setup needed","Pult 1/2: lükka ROOLIKANG PAREMALE ja hoia":"Controller 1/2: push the STEERING stick RIGHT and hold","Enne jäta kõik kangid vabaks · klahv G katkestab":"Leave all sticks free first · key G cancels","Lase kang lahti":"Release the stick","Pult 2/2: lükka GAASIKANG ETTE ja hoia":"Controller 2/2: push the GAS stick FORWARD and hold","Sama kang taha on pidur":"The same stick pulled back is the brake","Pult seadistatud":"Controller set up","Seadistamine katkestatud":"Setup cancelled"});
+const GP={pad:null,id:'',steer:0,gas:0,brake:0,act:false,btn:[],step:0,base:null,t:0,hold:0,ax:-1,sg:0,neu:null,mt:0};
+const gpEl=document.createElement('div');gpEl.id='gpmsg';gpEl.setAttribute('aria-live','polite');
+gpEl.style.cssText='position:fixed;left:50%;bottom:10%;transform:translateX(-50%);z-index:200;max-width:86vw;padding:10px 18px;border-radius:10px;background:rgba(10,14,20,.9);border:1px solid rgba(255,255,255,.25);color:#f3f1ec;font:600 16px Saira,system-ui,sans-serif;text-align:center;pointer-events:none;display:none';
+document.body.append(gpEl);
+function gpMsg(text,sub,dur){gpEl.textContent='';gpEl.append(text);if(sub){const s=document.createElement('div');s.style.cssText='font-weight:400;font-size:13px;opacity:.8;margin-top:3px';s.textContent=sub;gpEl.append(s)}gpEl.style.display='block';GP.mt=dur}
+function gpPick(){let ps;try{ps=navigator.getGamepads?navigator.getGamepads():[]}catch(e){ps=[]}for(const p of ps||[])if(p&&p.connected&&p.axes&&p.axes.length>=2)return p;return null}
+const gpDz=(v,d)=>{const a=Math.abs(v);return a<=d?0:Math.sign(v)*(a-d)/(1-d)},gpB=(p,i)=>{const b=p.buttons&&p.buttons[i];return b?(typeof b==='object'?(b.value||(b.pressed?1:0)):+b):0};
+const gpMap=p=>S.gp&&S.gp[p.id]||null;
+function gpCfgEnd(ok){GP.step=0;gpMsg(T(ok?'Pult seadistatud':'Seadistamine katkestatud'),ok?T('Sama kang taha on pidur'):'',ok?4:2)}
+function gpCfgStart(){const p=gpPick();if(!p){gpMsg(T('Pulti ei leitud'),T('Vajuta puldil nuppu või liiguta kangi ja proovi uuesti'),4);return}
+  if(p.mapping==='standard'){gpMsg(T('Selle puldi paigutus on valmis'),T('Seadistada ei ole vaja'),3);return}
+  GP.step=1;GP.base=Array.from(p.axes);GP.t=0;GP.hold=0;GP.ax=-1;GP.neu={};gpMsg(T('Pult 1/2: lükka ROOLIKANG PAREMALE ja hoia'),T('Enne jäta kõik kangid vabaks · klahv G katkestab'),60)}
+function gpCfgTick(p,dt){GP.t+=dt;if(GP.t>40){gpCfgEnd(false);return}
+  let bi=-1,bd=0;for(let i=0;i<p.axes.length;i++){const d=p.axes[i]-(GP.base[i]||0);if(Math.abs(d)>Math.abs(bd)){bd=d;bi=i}}
+  if(GP.step===1.5){GP.hold=Math.abs(bd)<.2?GP.hold+dt:0;if(GP.hold>.35){GP.step=2;GP.hold=0;GP.ax=-1;gpMsg(T('Pult 2/2: lükka GAASIKANG ETTE ja hoia'),T('Sama kang taha on pidur'),60)}return}
+  const far=Math.abs(bd)>.45&&!(GP.step===2&&bi===GP.neu.sa),sg=Math.sign(bd);
+  GP.hold=far&&bi===GP.ax&&sg===GP.sg?GP.hold+dt:0;if(far){GP.ax=bi;GP.sg=sg}else GP.ax=-1;
+  if(GP.hold<.5)return;
+  if(GP.step===1){GP.neu.sa=bi;GP.neu.sd=sg;GP.step=1.5;GP.hold=0;gpMsg(T('Lase kang lahti'),'',60)}
+  else{GP.neu.ga=bi;GP.neu.gd=sg;GP.neu.gz=GP.base[bi]||0;(S.gp||(S.gp={}))[p.id]=GP.neu;store.set('settings',S);gpCfgEnd(true)}}
+function gpPoll(dt){if(GP.mt>0){GP.mt-=dt;if(GP.mt<=0)gpEl.style.display='none'}
+  const p=gpPick();if(!p){if(GP.pad){GP.pad=null;GP.id='';GP.steer=GP.gas=GP.brake=0;GP.act=false;if(GP.step)gpCfgEnd(false)}return}
+  const std=p.mapping==='standard';
+  if(GP.id!==p.id){GP.id=p.id;GP.btn=[];if(GP.step)gpCfgEnd(false);try{navigator.gamepadInputEmulation='gamepad'}catch(e){}
+    gpMsg(T('Pult ühendatud'),std?T('Vasak kang rool · RT gaas · LT pidur · Start paus'):gpMap(p)?p.id.slice(0,46):T('Kang paremale-vasakule rool · ette gaas · taha pidur · klahv G seadistab'),4)}
+  GP.pad=p;
+  if(GP.step){gpCfgTick(p,dt);GP.steer=GP.gas=GP.brake=0;GP.act=false;return}
+  let st=0,g=0,b=0;
+  if(std){st=gpDz(p.axes[0]||0,.12)+(gpB(p,15)>.5?1:0)-(gpB(p,14)>.5?1:0);g=Math.max(gpDz(gpB(p,7),.06),gpB(p,0)>.5?1:0);b=Math.max(gpDz(gpB(p,6),.06),gpB(p,1)>.5?1:0,gpB(p,2)>.5?1:0)}
+  else{const c=gpMap(p)||{sa:0,sd:1,ga:1,gd:-1,gz:0};st=gpDz((p.axes[c.sa]||0)*c.sd,.08);const y=gpDz(((p.axes[c.ga]||0)-(c.gz||0))*c.gd,.12);g=Math.max(y,0);b=Math.max(-y,0)}
+  GP.steer=clamp(st,-1,1);GP.gas=clamp(g,0,1);GP.brake=clamp(b,0,1);GP.act=GP.steer!==0||GP.gas>0||GP.brake>0;
+  if(!std)return;
+  const pr=i=>{const d=gpB(p,i)>.5,was=GP.btn[i];GP.btn[i]=d;return d&&was===false},start=pr(9),y=pr(3),lb=pr(4),rb=pr(5),dl=pr(14),dr=pr(15);
+  if(state==='menu'){if(start)startRace();if(dr)changeCar(1);if(dl)changeCar(-1);return}
+  if(start){if(state==='race'||state==='count')pause(true);else if(state==='pause')pause(false)}
+  if(y)setCam((camMode+1)%5);
+  if(player&&S.gear==='manual'&&!player.spec.ev&&state==='race'){if(rb&&player.gear<6){player.gear++;player.shiftT=.12}if(lb&&player.gear>1){player.gear--;player.shiftT=.1}}}
+addEventListener('keydown',e=>{if(e.code!=='KeyG'||e.repeat||(state!=='menu'&&state!=='pause'))return;if(GP.step)gpCfgEnd(false);else gpCfgStart()});
 let camtagT=0;const CAMN=['Jälituskaamera','Salongivaade','FPV-droon','Kapotivaade','Kaugvaade'];
 function setCam(nm){camMode=nm;S.cam=nm;store.set('settings',S);$('camtag').textContent=T(CAMN[camMode]);clearTimeout(camtagT);camtagT=setTimeout(()=>$('camtag').textContent='',1500)}
 /* kallutusega roolimine (telefon): raskusjõu suund ekraani tasandis, sõltumata sellest, kuidas telefoni hoitakse */
@@ -1570,7 +1615,7 @@ function touchPrep(){if(!isTouch)return;touchUI();
   try{const el=document.documentElement;if(el.requestFullscreen&&!document.fullscreenElement)el.requestFullscreen().then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{})}catch(e){}
   if(!S.tilt||tiltOn)return;const start=()=>{addEventListener('deviceorientation',onOri);tiltOn=true;tiltBad=false;touchUI();setTimeout(()=>{if(!tiltSeen)tiltFail()},3000)};
   try{const D=window.DeviceOrientationEvent;if(D&&typeof D.requestPermission==='function')D.requestPermission().then(r=>r==='granted'?start():tiltFail()).catch(tiltFail);else if(D)start();else tiltFail()}catch(e){tiltFail()}}
-function playerInput(){const kb=((keys.ArrowRight||keys.KeyD||touch.right)?1:0)-((keys.ArrowLeft||keys.KeyA||touch.left)?1:0),an=!kb&&tiltUse();tiltVal=an?tiltSteer():0;return{gas:keys.ArrowUp||keys.KeyW||touch.gas?1:0,brake:keys.ArrowDown||keys.KeyS||touch.brake?1:0,steer:an?tiltVal:kb,an}}
+function playerInput(){const kb=((keys.ArrowRight||keys.KeyD||touch.right)?1:0)-((keys.ArrowLeft||keys.KeyA||touch.left)?1:0),gp=!kb&&GP.act,an=!kb&&!gp&&tiltUse();tiltVal=an?tiltSteer():0;return{gas:Math.max(keys.ArrowUp||keys.KeyW||touch.gas?1:0,GP.gas),brake:Math.max(keys.ArrowDown||keys.KeyS||touch.brake?1:0,GP.brake),steer:gp?GP.steer:an?tiltVal:kb,an:an||gp}}
 $('touch').addEventListener('contextmenu',e=>e.preventDefault());
 $('tPause').onclick=()=>{if(state==='race'||state==='count')pause(true)};$('tCam').onclick=()=>{if(state!=='menu')setCam((camMode+1)%5)};
 document.querySelectorAll('#touch button').forEach(b=>{const k=b.dataset.t;const on=e=>{e.preventDefault();touch[k]=true;b.classList.add('on')},off=e=>{touch[k]=false;b.classList.remove('on')};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off)});
@@ -1738,7 +1783,7 @@ window.SAOK=true;{const sb=document.getElementById('saareBtn');if(location.proto
 function freeOn(){return false}function freeGo(h){store.set('settings',S);location.href='Saaremaa/Saaremaa.html'+(h||'')}
 /* Olle soov: Saaremaa ralli katsed sõidetakse SAMAL kaardil mis vabasõit (Saaremaa.html#ss-<katse> või #ralli) – katselt saab välja sõita. Tippkurvi enda katsemaailm jääb varuks juhuks, kui Saaremaa kausta ei ole (SAOK=false). */
 function saGo(){if(!window.SAOK)return false;const t=TRACKS[S.track];if(t&&t.rally&&S.tset==='rally'){freeGo(S.rmode==='rally'?'#ralli':'#'+t.id);return true}return false}
-function tick(dt){perfT+=dt*1000;updDust(dt);
+function tick(dt){gpPoll(dt);perfT+=dt*1000;updDust(dt);
   if(state==='count'){if(tiltUse()&&countT<2.6){tzSum+=tiltPhi;tzN++}countT-=dt;const L=Math.ceil(countT);if(L!==lastLight&&L<=3){lastLight=L;const li=document.querySelectorAll('#lights i');
       if(L>0){li.forEach((x,k)=>x.className=k<4-L?'r':'');beep(440)}else{li.forEach(x=>x.className='g');beep(880,.4);state='race';raceT=0;cars.forEach(c=>c.lapStart=0);if(tzN>20)tiltZero=clamp(tzSum/tzN,-14,14);msg('START!',1.2);setTimeout(()=>{$('lights').hidden=true},1300)}}
     const inp=playerInput();player.gas=inp.gas;player.rpmN=lerp(player.rpmN,inp.gas?.85:.02,.08);updAudio(player,true)}
