@@ -126,12 +126,12 @@ void main() {
   vec3 yl = cross(par, ett);
   vec3 rd = normalize(ett * 1.55 + par * uv.x + yl * uv.y);
 
-  float t = 1.2, md = 10.;
+  float t = 1.2, md = 10., tm = 1.2;
   bool tabas = false;
-  for (int i = 0; i < 72; i++) {
+  for (int i = 0; i < 96; i++) {
     float d = kaart(ro + rd * t);
-    md = min(md, d);
-    if (d < .002) { tabas = true; break; }
+    if (d < md) { md = d; tm = t; }           // kiire lähim möödumine pinnast (serva silumiseks)
+    if (d < .0004 * t) { tabas = true; break; }
     t += d;
     if (t > 7.5) break;
   }
@@ -141,15 +141,21 @@ void main() {
   float v = mix(.0055, .0012, smoothstep(.0, 1.1, kaugus));
   v += exp(-max(md, 0.) * 5.) * .012;
 
-  if (tabas) {
-    vec3 p = ro + rd * t;
+  // Serva silumine: pinnast napilt mööda läinud kiir saab osalise katte selle järgi, kui lähedalt ta möödus
+  // (mõõdetuna ühe piksli laiuses). Nii ei teki kontuurile astmeid ka väiksema joonistustiheduse korral.
+  float piksel = uSuum / (min(uRes.x, uRes.y) * 1.55);          // ühe piksli nurklaius
+  float lavi = .0004 * tm;                                       // tabamuse lävi; katte üleminek algab sealt ja on umbes kolme piksli laiune
+  float kate = tabas ? 1. : 1. - smoothstep(lavi, lavi + piksel * tm * 1.9, max(md, 0.));
+  if (kate > .001) {
+    vec3 p = ro + rd * (tabas ? t : tm);
     vec3 n = normaal(p);
     float nv = max(dot(n, -rd), 0.);
     float fr = pow(1. - nv, 3.);
     vec3 r = reflect(rd, n);
-    v = ymbrus(r) * mix(.80, 1.10, fr);                 // poleeritud metall: peegeldab kõikjal, servades veidi rohkem
+    float pind = ymbrus(r) * mix(.80, 1.10, fr);        // poleeritud metall: peegeldab kõikjal, servades veidi rohkem
     float ao = clamp(kaart(p + n * .3) / .3, 0., 1.);   // tilkade vahed jäävad tumedamaks
-    v *= .45 + .55 * ao;
+    pind *= .45 + .55 * ao;
+    v = mix(v, pind, kate);
   }
 
   v = 1. - exp(-v * 1.15);                  // pehme toonikaardistus: valgus ei põle valgeks
@@ -224,7 +230,8 @@ void main() {
   function joonista(praegu) {
     kaader = 0;
     var dt = praegu - eelmine; eelmine = praegu;
-    if (dt > 30 && dt < 500) { if (++aeglane > 25 && skaala > .45) { skaala *= .8; aeglane = 0; moodud(); } }
+    // tihedust vähendatakse ainult siis, kui pilt päriselt venib (alla ~24 kaadri sekundis), ja mitte alla 0,6
+    if (dt > 42 && dt < 500) { if (++aeglane > 30 && skaala > .6) { skaala = Math.max(.6, skaala * .85); aeglane = 0; moodud(); } }
     else if (aeglane > 0) aeglane--;
 
     hiir.x += (hiir.sx - hiir.x) * .07; hiir.y += (hiir.sy - hiir.y) * .07;
