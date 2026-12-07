@@ -114,6 +114,20 @@ float ymbrus(vec3 r) {
   v *= mix(.42, 1., smoothstep(-.75, .0, r.y));
   return v;
 }
+// kiire ja kera lõikumine: (sisenemine, väljumine); möödamineku korral sisenemine > väljumine
+vec2 kera(vec3 ro, vec3 rd, vec3 c, float r) {
+  vec3 oc = ro - c; float b = dot(oc, rd), h = b * b - dot(oc, oc) + r * r;
+  if (h < 0.) return vec2(1e9, -1e9);
+  h = sqrt(h); return vec2(-b - h, -b + h);
+}
+// poleeritud metalli heledus pinnapunktis: peegeldab kõikjal, servades veidi rohkem; tilkade vahed tumedamad
+float varjund(vec3 p, vec3 rd) {
+  vec3 n = normaal(p);
+  float fr = pow(1. - max(dot(n, -rd), 0.), 3.);
+  float pind = ymbrus(reflect(rd, n)) * mix(.80, 1.10, fr);
+  float ao = clamp(kaart(p + n * .3) / .3, 0., 1.);
+  return pind * (.45 + .55 * ao);
+}
 float juhus(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
   vec2 uv = (gl_FragCoord.xy - .5 * uRes) / min(uRes.x, uRes.y);
@@ -126,37 +140,34 @@ void main() {
   vec3 yl = cross(par, ett);
   vec3 rd = normalize(ett * 1.55 + par * uv.x + yl * uv.y);
 
-  float t = 1.2, md = 10., tm = 1.2;
+  // piirdekerad: vedelik mahub nende sisse, nii et mööda minevaid kiiri ei pea samm-sammult läbi käima (taust on odav)
+  vec2 k1 = kera(ro, rd, vec3(0.), 2.35);
+  vec2 k2 = kera(ro, rd, vec3(uM.xy, .25), .55 + .30 * uM.z);
+  float tA = max(min(k1.x, k2.x), 1.2), tB = max(k1.y, k2.y);
+  float t = tA, md = 10., tm = tA, eel = 10., teel = tA;
   bool tabas = false;
-  for (int i = 0; i < 96; i++) {
+  for (int i = 0; i < 76; i++) {
+    if (t > tB) break;
     float d = kaart(ro + rd * t);
-    if (d < md) { md = d; tm = t; }           // kiire lähim möödumine pinnast (serva silumiseks)
-    if (d < .0004 * t) { tabas = true; break; }
+    if (d < .0011 * t) { tabas = true; break; }
+    // kiir möödus pinnast napilt (kaugus hakkas jälle kasvama): jäta lähim möödumine meelde, sellest tehakse sile serv
+    if (d > eel && eel < md) { md = eel; tm = teel; }
+    eel = d; teel = t;
     t += d;
-    if (t > 7.5) break;
   }
 
   // taust: tumesinine ruum, vedeliku taga õrn kuma
   float kaugus = length(uv);
   float v = mix(.0055, .0012, smoothstep(.0, 1.1, kaugus));
-  v += exp(-max(md, 0.) * 5.) * .012;
+  v += exp(-max(md, 0.) * 5.) * .012 * (1. - smoothstep(.12, .26, md));   // kuma hääbub enne piirdekera serva
 
+  if (tabas) v = varjund(ro + rd * t, rd);
   // Serva silumine: pinnast napilt mööda läinud kiir saab osalise katte selle järgi, kui lähedalt ta möödus
-  // (mõõdetuna ühe piksli laiuses). Nii ei teki kontuurile astmeid ka väiksema joonistustiheduse korral.
+  // (mõõdetuna pikslites). See silub nii väliskontuuri kui ka kohad, kus üks tilk on teise ees.
   float piksel = uSuum / (min(uRes.x, uRes.y) * 1.55);          // ühe piksli nurklaius
-  float lavi = .0004 * tm;                                       // tabamuse lävi; katte üleminek algab sealt ja on umbes kolme piksli laiune
-  float kate = tabas ? 1. : 1. - smoothstep(lavi, lavi + piksel * tm * 1.9, max(md, 0.));
-  if (kate > .001) {
-    vec3 p = ro + rd * (tabas ? t : tm);
-    vec3 n = normaal(p);
-    float nv = max(dot(n, -rd), 0.);
-    float fr = pow(1. - nv, 3.);
-    vec3 r = reflect(rd, n);
-    float pind = ymbrus(r) * mix(.80, 1.10, fr);        // poleeritud metall: peegeldab kõikjal, servades veidi rohkem
-    float ao = clamp(kaart(p + n * .3) / .3, 0., 1.);   // tilkade vahed jäävad tumedamaks
-    pind *= .45 + .55 * ao;
-    v = mix(v, pind, kate);
-  }
+  float lavi = .0011 * tm;                                       // tabamuse lävi; üleminek algab sealt ja on umbes kolme piksli laiune
+  float kate = 1. - smoothstep(lavi, lavi + piksel * tm * 1.9, max(md, 0.));
+  if (kate > .001) v = mix(v, varjund(ro + rd * tm, rd), kate);
 
   v = 1. - exp(-v * 1.15);                  // pehme toonikaardistus: valgus ei põle valgeks
   v = pow(v, .4545);
@@ -230,8 +241,8 @@ void main() {
   function joonista(praegu) {
     kaader = 0;
     var dt = praegu - eelmine; eelmine = praegu;
-    // tihedust vähendatakse ainult siis, kui pilt päriselt venib (alla ~24 kaadri sekundis), ja mitte alla 0,6
-    if (dt > 42 && dt < 500) { if (++aeglane > 30 && skaala > .6) { skaala = Math.max(.6, skaala * .85); aeglane = 0; moodud(); } }
+    // kui kaadrid venivad (alla ~28 kaadri sekundis), joonistatakse hõredamalt; serv jääb silumise tõttu ikka sile
+    if (dt > 34 && dt < 500) { if (++aeglane > 20 && skaala > .45) { skaala = Math.max(.45, skaala * .8); aeglane = 0; moodud(); } }
     else if (aeglane > 0) aeglane--;
 
     hiir.x += (hiir.sx - hiir.x) * .07; hiir.y += (hiir.sy - hiir.y) * .07;
