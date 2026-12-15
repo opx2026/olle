@@ -1191,6 +1191,8 @@ const MAT={asph:new THREE.MeshStandardMaterial({map:asphalt,roughness:.86,polygo
   grav:new THREE.MeshStandardMaterial({map:gravelTex,roughness:.97,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),
   terr:new THREE.MeshStandardMaterial({vertexColors:true,map:detailTex,roughness:.96}),
   bld:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,side:THREE.DoubleSide})};
+/* Olle 08.12.2026: muru tumedamaks – taeva peegeldus (keskkonnavalgus) tegi maapinna kahvatuks */
+MAT.terr.envMapIntensity=.4;MAT.terr.color.setScalar(.8);
 for(const k of['asph','plain','grav']){const m=MAT[k];m.stencilWrite=true;m.stencilRef=1;m.stencilFunc=THREE.AlwaysStencilFunc;m.stencilZPass=THREE.ReplaceStencilOp}
 const solidMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,metalness:0});
 const cardMats={};const cardMat=t=>{if(!cardMats[t]){const map={leaf:leafTex,needle:needleTex,frond:frondTex}[t];cardMats[t]=[new THREE.MeshStandardMaterial({map,vertexColors:true,alphaTest:.42,side:THREE.DoubleSide,roughness:.82}),new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map,alphaTest:.42})]}return cardMats[t]};
@@ -1198,8 +1200,8 @@ const TG={};const tgeo=(t,c)=>TG[t]||(TG[t]=t==='rock'?{solid:rockGeo(col(c||'#b
 const TCOL={birch:'#6f9a3a',bush:'#56703a',broad:'#5f8a3a'};
 /* maakatte värvid: 0 meri,1 avatud,2 mets,3 võsa,4 märgala,5 vesi,6 asula,7 põld,8 hoone */
 /* 9 õu, 10 teepind */
-const CC=['#b9ab84','#93a456','#4f6034','#6f7d42','#6b7550','#6f6a52','#87935f','#a9a462','#7d8a5c','#8c9a5c','#7a7a74'].map(col);
-const BANKC=col('#8d8873'),SAND=col('#cdbd8f'),FLD2=col('#8a9e48');
+const CC=['#b9ab84','#557a2e','#3f552c','#4a6530','#5f6a46','#6f6a52','#5a7540','#8d8f52','#66734c','#527530','#7a7a74'].map(col);
+const BANKC=col('#8d8873'),SAND=col('#c2b48a'),FLD2=col('#5a7a2e');
 
 /* ---------- tükid ---------- */
 const CHUNKS=new Map(),RUNS=new Map();
@@ -1584,7 +1586,7 @@ function updCam2(dt){const c=player,fx=Math.cos(c.h),fz=Math.sin(c.h),s=Math.abs
   camLook.lerp(tl,1-Math.exp(-dt*14));camera.lookAt(camLook);camera.fov=lerp(camera.fov,60+Math.min(s*.2,22),.08);camera.updateProjectionMatrix()}
 
 /* ---------- HUD ---------- */
-function setupHud(){const tl=document.querySelector('#hud .tl');tl.innerHTML='<div style="display:grid;gap:2px;min-width:230px"><span style="font-size:13px;color:var(--mut)">Saaremaa</span><b id="oRoad" style="font:800 26px/1.1 \'Saira Condensed\',Saira,sans-serif"></b><span id="oSurf" style="font-size:14px;color:var(--mut)"></span><span id="oGoal" class="num" style="font-size:18px;color:var(--acc2)"></span><span style="font-size:12px;color:var(--mut);margin-top:4px">V auto · K sihtpunkt · R teele tagasi · C kaamera · N kaart · L liiklus</span><a id="oBack" href="'+TKURL+'" style="pointer-events:auto;justify-self:start;margin-top:6px;padding:5px 12px;border-radius:9px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#fff;font-size:13px;font-weight:600;text-decoration:none">‹ Tippkurv</a></div>';{const cr=document.createElement('div');cr.textContent='Kaardiandmed: Maa- ja Ruumiamet 2026 (ETAK, kõrgusmudel, taimkatte kõrgusmudel) · Keskkonnaagentuur (metsaregister) · versioon 7.20 07:25';{const f=document.createElement('span');f.id='oFps';cr.appendChild(f)}cr.style.cssText='position:fixed;left:50%;bottom:6px;transform:translateX(-50%);font-size:11px;color:rgba(255,255,255,.7);text-shadow:0 1px 3px #000;pointer-events:none;z-index:5;white-space:nowrap';document.body.append(cr)}
+function setupHud(){const tl=document.querySelector('#hud .tl');tl.innerHTML='<div style="display:grid;gap:2px;min-width:230px"><span style="font-size:13px;color:var(--mut)">Saaremaa</span><b id="oRoad" style="font:800 26px/1.1 \'Saira Condensed\',Saira,sans-serif"></b><span id="oSurf" style="font-size:14px;color:var(--mut)"></span><span id="oGoal" class="num" style="font-size:18px;color:var(--acc2)"></span><span style="font-size:12px;color:var(--mut);margin-top:4px">V auto · K sihtpunkt · R teele tagasi · C kaamera · N kaart · L liiklus</span><a id="oBack" href="'+TKURL+'" style="pointer-events:auto;justify-self:start;margin-top:6px;padding:5px 12px;border-radius:9px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#fff;font-size:13px;font-weight:600;text-decoration:none">‹ Tippkurv</a></div>';{const cr=document.createElement('div');cr.textContent='Kaardiandmed: Maa- ja Ruumiamet 2026 (ETAK, kõrgusmudel, taimkatte kõrgusmudel) · Keskkonnaagentuur (metsaregister) · versioon 7.21 14:05';{const f=document.createElement('span');f.id='oFps';cr.appendChild(f)}cr.style.cssText='position:fixed;left:50%;bottom:6px;transform:translateX(-50%);font-size:11px;color:rgba(255,255,255,.7);text-shadow:0 1px 3px #000;pointer-events:none;z-index:5;white-space:nowrap';document.body.append(cr)}
   if(isTouch){const st=document.createElement('style');st.textContent='.tl.hudc{padding:0!important;background:none!important;border:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;min-width:0!important}.tl.hudc>div{min-width:0!important}.tl.hudc>div>*:not(#oGoal){display:none!important}.tl.hudc #oGoal:empty{display:none}.tl.hudc #oGoal{background:rgba(10,12,16,.55);padding:3px 9px;border-radius:8px}';document.head.appendChild(st);
     tl.classList.add('hudc');for(const s of tl.querySelectorAll('span'))if(s.textContent.startsWith('V auto'))s.style.display='none';
     const tb=$('tbar');if(tb&&!$('tMenu')){const b=document.createElement('button');b.id='tMenu';b.type='button';b.textContent='☰';b.setAttribute('aria-label','Menüü');b.onclick=()=>{tl.classList.toggle('hudc');b.blur()};tb.prepend(b)}}
