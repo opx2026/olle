@@ -3927,7 +3927,7 @@ const $=q=>document.querySelector(q),canvas=$('#c'),DATA=await window.ANDMED;ede
 let R;try{R=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'})}catch(e){teade('See brauser ei luba 3D-graafikat (WebGL).');return}
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();teade('Graafika katkes. Värskenda lehte.')});
 R.outputColorSpace=T.LinearSRGBColorSpace;R.autoClear=false;R.debug.checkShaderErrors=!!window.VIGA;
-const lite=window.LITE,mob=window.MOB,reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const lite=window.LITE,mob=window.MOB,tahvel=mob&&Math.min(screen.width,screen.height)>=700,reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(36,1,.05,80);
 const img=async(u,max)=>{const i=new Image();i.src=u;await i.decode();let s=i;if(max&&i.width>max){s=document.createElement('canvas');s.width=max;s.height=Math.round(i.height*max/i.width);s.getContext('2d').drawImage(i,0,0,s.width,s.height)}const t=new T.Texture(s);t.colorSpace=T.NoColorSpace;t.anisotropy=lite?4:8;t.needsUpdate=true;return t};
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;
@@ -3990,7 +3990,7 @@ const top=new T.Mesh(new T.SphereGeometry(40,48,24,0,6.2832,0,.9),mk(`varying ve
 
 // ---------- muru
 let rs=77;const rnd=()=>{rs=(rs*16807)%2147483647;return rs/2147483647};
-const N=mob?64000:lite?120000:220000,ig=new T.InstancedBufferGeometry();{const S=4,p=[],id=[];for(let i=0;i<S;i++)p.push(-1,i/S,0,1,i/S,0);p.push(0,1,0);for(let i=0;i<S-1;i++){const k=i*2;id.push(k,k+1,k+3,k,k+3,k+2)}id.push(6,7,8);ig.setAttribute('position',new T.Float32BufferAttribute(p,3));ig.setIndex(id)}
+const N=tahvel?90000:mob?64000:lite?120000:220000,ig=new T.InstancedBufferGeometry();{const S=4,p=[],id=[];for(let i=0;i<S;i++)p.push(-1,i/S,0,1,i/S,0);p.push(0,1,0);for(let i=0;i<S-1;i++){const k=i*2;id.push(k,k+1,k+3,k,k+3,k+2)}id.push(6,7,8);ig.setAttribute('position',new T.Float32BufferAttribute(p,3));ig.setIndex(id)}
 // juhuslik müra: laigud, kus rohi on kõrgem, hõredam või kulunud
 const hs=(i,j)=>{const v=sin(i*127.1+j*311.7)*43758.5453;return v-Math.floor(v)},vn=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,a=f*f*(3-2*f),b=g*g*(3-2*g);return(hs(i,j)*(1-a)+hs(i+1,j)*a)*(1-b)+(hs(i,j+1)*(1-a)+hs(i+1,j+1)*a)*b},nz=(x,y)=>vn(x,y)*.55+vn(x*2.3+5,y*2.3)*.3+vn(x*5.1,y*5.1+9)*.15;
 const gauss=()=>Math.sqrt(-2*Math.log(rnd()+1e-9))*cos(6.2832*rnd()),spot=(p,m=20)=>{for(;;){const a=rnd()*6.2832,r=Math.pow(rnd(),p)*m;if(r<edge(-a)-.25)return[r*cos(a),r*sin(a),r]}},free=(x,z)=>Math.abs(x)<1.15&&z>-.75&&z<.75;
@@ -3999,7 +3999,7 @@ const a1=new Float32Array(N*4),a2=new Float32Array(N*4);
 for(let i=0;i<N;i++){let x,z,r,H,le=.15+rnd()*.85,az=rnd()*6.283;
  if(rnd()<.27){const c=TU[rnd()*TU.length|0],gx=gauss()*c[3],gz=gauss()*c[3];x=c[0]+gx;z=c[1]+gz;r=hypot(x,z);H=(.055+rnd()*.075)*c[4];az=Math.atan2(gz,gx)+gauss()*.6;le*=1.1}
  else{do{[x,z,r]=spot(1.65)}while(nz(x*1.1,z*1.1)<.20+rnd()*.12);H=(.026+rnd()*.062)*(.45+1.35*nz(x*.8+3,z*.8))*(rnd()<.04?1.8:1)}
- const s=1+Math.max(0,r-2.5)*.17;if(free(x,z))H=Math.min(Math.max(H,.045),.10);a1.set([x,z,H*Math.min(1.7,.95+r*.05),az],i*4);a2.set([(.0016+rnd()*.0017)*s*(mob?1.4:lite?1.12:1),le,rnd(),rnd()],i*4)}
+ const s=1+Math.max(0,r-2.5)*.17;if(free(x,z))H=Math.min(Math.max(H,.045),.10);a1.set([x,z,H*Math.min(1.7,.95+r*.05),az],i*4);a2.set([(.0016+rnd()*.0017)*s*(tahvel?1.25:mob?1.4:lite?1.12:1),le,rnd(),rnd()],i*4)}
 ig.setAttribute('a',new T.InstancedBufferAttribute(a1,4));ig.setAttribute('b',new T.InstancedBufferAttribute(a2,4));ig.instanceCount=N;
 const WIND=GH+`float wind(vec2 p){return sin(p.x*1.1+p.y*.7+t*1.3)*.6+sin(p.x*3.1-p.y*2.+t*2.5)*.3+sin(p.x*9.+p.y*7.+t*4.7)*.12;}`;
 const COMMONV=COMMON.replaceAll('gl_FragCoord.xy','vec2(float(gl_InstanceID)*.137,.5)');
@@ -4040,10 +4040,10 @@ const SKIN=`attribute vec4 ex;uniform vec4 hr;uniform vec3 piv,tp;uniform float 
 const SH=lite?6:12,dogs=[];
 // karvatutid: Blenderis renderdatud karvasalkude atlas, suunad ja pikkused Blenderi kammimisest
 const tuft=await img(DATA.tuft);tuft.anisotropy=lite?2:8;
-const FN=mob?36000:lite?75000:115000,SG=2;
+const FN=tahvel?60000:mob?44000:lite?75000:115000,SG=2;
 function karvad(P,no,uv,ex,ao,fl,I,E,nose){let sd=5;const rn=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
  const nt=I.length/3,cum=new Float32Array(nt);let S=0;const v3=(A,i)=>[A[i*3],A[i*3+1],A[i*3+2]];
- for(let i=0;i<nt;i++){const[a,b,c]=[I[i*3],I[i*3+1],I[i*3+2]],A=v3(P,a),B=v3(P,b),C=v3(P,c),u=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],w=[C[0]-A[0],C[1]-A[1],C[2]-A[2]];const ar=Math.hypot(u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0])/2,l=(ex[a*4]+ex[b*4]+ex[c*4])*.02,nh=Math.min(Math.hypot(A[0]-E[0][0],A[1]-E[0][1],A[2]-E[0][2]),Math.hypot(A[0]-E[1][0],A[1]-E[1][1],A[2]-E[1][2])),near=nh<.11?2.2:nh<.17?1.5:1,L=Math.min(.078,.0105+l*2.1);S+=mob&&l<.0045?0:ar*near*(l>.008?1.7:1)/(L*(.0024+L*.06));cum[i]=S}
+ for(let i=0;i<nt;i++){const[a,b,c]=[I[i*3],I[i*3+1],I[i*3+2]],A=v3(P,a),B=v3(P,b),C=v3(P,c),u=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],w=[C[0]-A[0],C[1]-A[1],C[2]-A[2]];const ar=Math.hypot(u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0])/2,l=(ex[a*4]+ex[b*4]+ex[c*4])*.02,nh=Math.min(Math.hypot(A[0]-E[0][0],A[1]-E[0][1],A[2]-E[0][2]),Math.hypot(A[0]-E[1][0],A[1]-E[1][1],A[2]-E[1][2])),near=nh<.11?2.2:nh<.17?1.5:1,L=Math.min(.078,.0105+l*2.1);S+=ar*near*(l>.008?1.7:1)/(L*(.0024+L*.06));cum[i]=S}
  const o=new T.InstancedBufferGeometry(),p=[],id=[];for(let j=0;j<=SG;j++)p.push(-.5,j/SG,0,.5,j/SG,0);for(let j=0;j<SG;j++){const k=j*2;id.push(k,k+1,k+3,k,k+3,k+2)}o.setAttribute('position',new T.Float32BufferAttribute(p,3));o.setIndex(id);
  const rt=new Float32Array(FN*4),nn=new Float32Array(FN*4),ff=new Float32Array(FN*4),uu=new Float32Array(FN*4),xx=new Float32Array(FN*4);
  for(let i=0;i<FN;i++){let a,b,c,k0,k1,k2,x,y,z;for(let g=0;g<30;g++){const q=rn()*S;let lo=0,hi=nt-1;while(lo<hi){const m=lo+hi>>1;cum[m]<q?lo=m+1:hi=m}a=I[lo*3];b=I[lo*3+1];c=I[lo*3+2];const e=Math.sqrt(rn()),f=rn();k0=1-e;k1=e*(1-f);k2=e*f;const m=(A,n,d)=>A[a*n+d]*k0+A[b*n+d]*k1+A[c*n+d]*k2;x=m(P,3,0);y=m(P,3,1);z=m(P,3,2);const h=e=>Math.hypot(x-e[0],y-e[1],z-e[2]);const nh=Math.min(h(E[0]),h(E[1])),t=.006,X=x+m(fl,3,0)*t,Y=y+m(fl,3,1)*t,Z=z+m(fl,3,2)*t,h2=e=>Math.hypot(X-e[0],Y-e[1],Z-e[2]);if(nh>.0128&&h2(E[0])>.0122&&h2(E[1])>.0122&&h(nose)>.0165)break}
@@ -4060,7 +4060,7 @@ async function dog(name,x,z,ry,seed,look){
  let ni=0;for(let i=0;i<n;i++)if(P[i*3+2]-.5*Math.abs(P[i*3])>P[ni*3+2]-.5*Math.abs(P[ni*3])&&P[i*3+1]>D.e[0][1]-.2)ni=i;const nose=[P[ni*3],P[ni*3+1],P[ni*3+2]];
  const telg=e=>{const a=new T.Vector3();for(let i=0;i<n;i++){const h=Math.hypot(P[i*3]-e[0],P[i*3+1]-e[1],P[i*3+2]-e[2]);if(h<.022){a.x+=no[i*3];a.y+=no[i*3+1];a.z+=no[i*3+2]}}return a.normalize()};
  const IR={dark:[[.50,.60,.68],[.40,.19,.06]],cream:[[.17,.085,.035],[.17,.085,.035]],husky:[[.44,.58,.70],[.44,.58,.70]]}[name];
- const un={tuft:{value:tuft},A1:{value:telg(D.e[0])},A2:{value:telg(D.e[1])},I1:{value:new T.Vector3(...IR[0])},I2:{value:new T.Vector3(...IR[1])},nose:{value:new T.Vector3(...nose)},nc:{value:new T.Vector3(...{dark:[.060,.050,.050],cream:[.055,.045,.043],husky:[.125,.078,.072]}[name])},ton:{value:new T.Vector4(...{dark:[1,1,1,0],cream:[1,1,1,0],husky:[.965,1.0,1.10,1]}[name])},kw:{value:mob?1.35:lite?1.12:1},band:{value:{dark:.55,cream:.18,husky:.42}[name]},es:{value:D.sc/.485},ov:{value:{dark:.0060,cream:.0056,husky:.0052}[name]},tl:{value:{dark:.14,cream:.20,husky:.13}[name]},map:{value:map},N3:{value:N3},piv:{value:new T.Vector3(...D.piv)},tp:{value:new T.Vector3(...D.tp)},hr:{value:new T.Vector4()},br:{value:0},tw:{value:0},E1:{value:new T.Vector3(...D.e[0])},E2:{value:new T.Vector3(...D.e[1])},cl:{value:0},lid:{value:new T.Vector3(...{dark:[.13,.10,.085],cream:[.72,.56,.38],husky:[.74,.71,.68]}[name])}};
+ const un={tuft:{value:tuft},A1:{value:telg(D.e[0])},A2:{value:telg(D.e[1])},I1:{value:new T.Vector3(...IR[0])},I2:{value:new T.Vector3(...IR[1])},nose:{value:new T.Vector3(...nose)},nc:{value:new T.Vector3(...{dark:[.060,.050,.050],cream:[.055,.045,.043],husky:[.125,.078,.072]}[name])},ton:{value:new T.Vector4(...{dark:[1,1,1,0],cream:[1,1,1,0],husky:[.965,1.0,1.10,1]}[name])},kw:{value:tahvel?1.18:mob?1.35:lite?1.12:1},band:{value:{dark:.55,cream:.18,husky:.42}[name]},es:{value:D.sc/.485},ov:{value:{dark:.0060,cream:.0056,husky:.0052}[name]},tl:{value:{dark:.14,cream:.20,husky:.13}[name]},map:{value:map},N3:{value:N3},piv:{value:new T.Vector3(...D.piv)},tp:{value:new T.Vector3(...D.tp)},hr:{value:new T.Vector4()},br:{value:0},tw:{value:0},E1:{value:new T.Vector3(...D.e[0])},E2:{value:new T.Vector3(...D.e[1])},cl:{value:0},lid:{value:new T.Vector3(...{dark:[.13,.10,.085],cream:[.72,.56,.38],husky:[.74,.71,.68]}[name])}};
  const COL=`uniform sampler2D map;uniform vec3 E1,E2,lid;uniform float cl;varying vec3 r,n,w;varying vec2 v;varying float fl,oc;
  vec3 lit(vec3 c,vec3 N,float ao,float sh){ao*=mix(.42,1.06,oc);vec3 V=normalize(cam-w);float l=dot(N,sun),d=smoothstep(-.30,.95,l)*sh,rim=pow(1.-max(0.,dot(N,V)),3.);
   vec3 amb=mix(vec3(.40,.45,.34),vec3(.55,.55,.60),N.y*.5+.5);vec3 o=c*(amb+vec3(.70,.55,.37)*d)*ao;o+=(c*.7+.10)*vec3(1.,.86,.60)*rim*(sh*smoothstep(-.6,.5,l)*.50+.07);o*=mix(.60,1.,smoothstep(0.,.13,w.y));
@@ -4072,8 +4072,8 @@ async function dog(name,x,z,ry,seed,look){
  void main(){vec3 N=normalize(n),V=normalize(cam-w);vec3 c=texture2D(map,v).rgb;float sh=mix(shadow(w+N*.012,.004),.9,ts);c*=1.-.07*smoothstep(.45,.9,dot(c,vec3(.3,.59,.11)));c*=ton.rgb;{float bk0=ton.a*smoothstep(-.05,.75,normalize(n).y)*smoothstep(.006,.018,fl);c=mix(c,vec3(dot(c,vec3(.33)))*vec3(.60,.62,.66),bk0*.40);}c*=mix(1.,.93,smoothstep(.004,.016,fl));
   bool L=length(r-E1)<length(r-E2);vec3 E=L?E1:E2,A=L?A1:A2,X=normalize(cross(vec3(0.,1.,0.),A)),Y=cross(A,X),d=(r-E)/es;float sg=L?-1.:1.;vec2 p=vec2(dot(d,X),dot(d,Y));
   // laugude kuju: mandlikujuline ava, välimine nurk veidi kõrgemal
-  float xo=p.x*sg,k=xo/.0118,y=p.y-xo*tl,q=max(0.,1.-k*k),yu=ov*pow(q,.70),yl=-.0052*pow(q,.9);yu=mix(yu,yl,cl);float g=length(d)<.03?min(yu-y,y-yl):-1.;if(abs(k)>1.)g=min(g,-(abs(k)-1.)*.0118);
-  float aa=fwidth(g)+2e-5,M=smoothstep(-aa,aa,g),kohl=smoothstep(-.0030,-.0008,g)*(1.-.0*k);
+  float xo=p.x*sg,k=xo/.0118,y=p.y-xo*tl,q=max(0.,1.-k*k),yu=ov*pow(q,.70),yl=-.0052*pow(q,.9);yu=mix(yu,yl,cl);float g=min(yu-y,y-yl),sees=1.-smoothstep(.020,.026,length(d));if(abs(k)>1.)g=min(g,-(abs(k)-1.)*.0118);
+  float aa=min(fwidth(g)+2e-5,.0012),M=smoothstep(-aa,aa,g)*sees,kohl=smoothstep(-.0030,-.0008,g)*sees;
   c=mix(c,mix(lid*.55,vec3(.035,.026,.023),.80),kohl*.94);
   // nina: kare, märg nahk
   float nd=length(r-nose),dk=smoothstep(.36,.18,dot(c,vec3(.33)))*smoothstep(.034,.024,nd);float nl0=dot(c,vec3(.33)),nm=max(smoothstep(.017,.012,nd),smoothstep(.026,.021,nd)*smoothstep(.62,.42,nl0));c=mix(c,nc*mix(.22,1.,smoothstep(.02,.13,nl0)),nm*.9);dk=max(dk,nm);vec3 b=vec3(texture(N3,r*46.).r-.5,texture(N3,r*46.+.3).r-.5,texture(N3,r*46.+.6).r-.5);vec3 Nn=normalize(N+b*dk*.55);
@@ -4158,7 +4158,7 @@ const fin=new T.ShaderMaterial({uniforms:{a:{value:null},b:{value:null},k:{value
  vec3 r=texture2D(b,v).rgb*vec3(1.,.70,.34)*k;r=r*r*(1.6-.6*r);c=1.-(1.-clamp(c,0.,1.))*(1.-clamp(r,0.,.85));c=mix(c,c*vec3(1.04,.92,.74)+vec3(.014,.010,.008),.9);c*=.93;float g=dot(c,vec3(.3,.59,.11));c=mix(vec3(g),c,1.10);c=mix(vec3(.335,.290,.235),c,.95);c=mix(c,c*c*(3.-2.*c),.22);vec2 q=v-.5;c*=1.-dot(q,q)*.26;c+=(fract(sin(dot(gl_FragCoord.xy+t,vec2(12.98,78.2)))*43758.5)-.5)*.014;gl_FragColor=vec4(c,1.);}`,depthTest:false});
 const pass=(m,rt)=>{fq.material=m;R.setRenderTarget(rt);R.render(fsS,FS)};
 
-let q=1,pr=1,ms=4;const VARU=mob?1.3e6:lite?2.1e6:2.8e6;
+let q=1,pr=1,ms=4;const VARU=tahvel?1.7e6:mob?1.3e6:lite?2.1e6:2.8e6;
 function size(){const W=innerWidth,H=innerHeight;pr=Math.max(Math.min(devicePixelRatio,1),Math.min(devicePixelRatio,2,Math.sqrt(VARU/(W*H))));R.setPixelRatio(pr*q);R.setSize(W,H,false);const w=Math.round(W*pr*q),h=Math.round(H*pr*q);[A,B1,B2].forEach(x=>x&&x.dispose());A=new T.WebGLRenderTarget(w,h,{samples:ms,type:lite?T.UnsignedByteType:T.HalfFloatType});B1=new T.WebGLRenderTarget(w>>2,h>>2);B2=new T.WebGLRenderTarget(w>>2,h>>2);fin.uniforms.px.value.set(1/w,1/h);br.uniforms.asp.value=W/H;px.value=h*2;cam.aspect=W/H;cam.fov=cam.aspect<1?Math.min(62,2*Math.atan(Math.tan(.36)/cam.aspect)*57.3):36;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size();
 
@@ -4177,7 +4177,7 @@ addEventListener('keydown',e=>{const k={ArrowLeft:[-.18,0],ArrowRight:[.18,0],Ar
 
 const hid=[],sv=new T.Vector3();
 let sfr=0;function draw(){window.YAW=yaw;U.t.value=time;const cy=.46;cam.position.set(Math.sin(yaw)*Math.cos(pit)*r,Math.max(.16,cy+Math.sin(pit)*r),Math.cos(yaw)*Math.cos(pit)*r-.08);cam.lookAt(0,cy+.05,-.08);cam.updateMatrixWorld();
- for(const d of dogs){const kg=Math.hypot(cam.position.x-d.G.position.x,cam.position.z-d.G.position.z),fk=(d.fo||1)*Math.min(1,Math.max(.42,1.36-.24*kg));d.mf.geometry.instanceCount=FN*fk|0;d.un.kw.value=(mob?1.35:lite?1.12:1)*Math.pow(fk,-.42);const w=(f,p=0)=>Math.sin(6.2832*f*time+p+d.seed),u=d.un;u.br.value=.006*w(.42);u.hr.value.set(d.look+.24*w(.05,.4)+.14*w(.13,1.3)+.04*w(.31),.04*w(.09,.7)+.02*w(.42),.04*w(.07,2.)+.015*w(.23));u.tw.value=.34*w(1.5)*(.55+.45*w(.09));const b=(time+d.seed*1.7)%4.6;u.cl.value=Math.max(0,1-Math.abs(b-.15)/.11)}
+ for(const d of dogs){const kg=Math.hypot(cam.position.x-d.G.position.x,cam.position.z-d.G.position.z),fk=(d.fo||1)*Math.min(1,Math.max(.42,1.36-.24*kg));d.mf.geometry.instanceCount=FN*fk|0;d.un.kw.value=(tahvel?1.18:mob?1.35:lite?1.12:1)*Math.pow(fk,-.42);const w=(f,p=0)=>Math.sin(6.2832*f*time+p+d.seed),u=d.un;u.br.value=.006*w(.42);u.hr.value.set(d.look+.24*w(.05,.4)+.14*w(.13,1.3)+.04*w(.31),.04*w(.09,.7)+.02*w(.42),.04*w(.07,2.)+.015*w(.23));u.tw.value=.34*w(1.5)*(.55+.45*w(.09));const b=(time+d.seed*1.7)%4.6;u.cl.value=Math.max(0,1-Math.abs(b-.15)/.11)}
  for(const m of mist){const a=m.userData.a+time*m.userData.v,R=m.userData.r;m.position.set(Math.cos(a)*R,m.userData.y,Math.sin(a)*R);m.lookAt(cam.position)}
  if(sfr++%(lite?3:2)==0){const vis=scene.children.map(o=>o.visible);scene.children.forEach(o=>o.visible=false);for(const d of dogs){d.G.visible=true;d.ms.visible=d.mf.visible=false;d.mb.material=d.sm}R.setRenderTarget(sRT);R.clear();R.render(scene,sc);scene.children.forEach((o,i)=>o.visible=vis[i]);for(const d of dogs){d.mf.visible=true;d.mb.material=d.base}}
  R.setRenderTarget(A);R.clear();R.render(scene,cam);
